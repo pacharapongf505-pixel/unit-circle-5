@@ -1,0 +1,1841 @@
+<!DOCTYPE html>
+<html lang="th">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>สื่อการเรียนรู้วงกลมหนึ่งหน่วย (Interactive Unit Circle)</title>
+    <!-- โหลด Tailwind CSS สำหรับการจัดวางและตกแต่งสไตล์ Modern UI -->
+    <script src="https://cdn.tailwindcss.com"></script>
+    <!-- โหลด Google Fonts: Prompt และ Sarabun สำหรับภาษาไทย และ JetBrains Mono สำหรับตัวเลขคณิตศาสตร์ -->
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=JetBrains+Mono:ital,wght@0,500;0,700;1,500&family=Prompt:wght@400;500;600;700&family=Sarabun:wght@400;500;600;700&display=swap" rel="stylesheet">
+    
+    <script>
+        tailwind.config = {
+            theme: {
+                extend: {
+                    fontFamily: {
+                        sans: ['Sarabun', 'sans-serif'],
+                        heading: ['Prompt', 'sans-serif'],
+                        mono: ['JetBrains Mono', 'monospace'],
+                    }
+                }
+            }
+        }
+    </script>
+    <style>
+        body {
+            background-color: #f8fafc;
+            background-image: radial-gradient(#cbd5e1 1px, transparent 1px);
+            background-size: 24px 24px;
+        }
+        
+        /* ปรับแต่ง Range Slider */
+        input[type=range] {
+            -webkit-appearance: none;
+            appearance: none;
+            background: transparent;
+            cursor: pointer;
+        }
+        input[type=range]::-webkit-slider-runnable-track {
+            height: 10px;
+            border-radius: 999px;
+            background: linear-gradient(90deg, #6366f1 0%, #ec4899 50%, #f97316 100%);
+        }
+        input[type=range]::-webkit-slider-thumb {
+            -webkit-appearance: none;
+            appearance: none;
+            height: 24px;
+            width: 24px;
+            border-radius: 50%;
+            background: #ffffff;
+            border: 4px solid #4f46e5;
+            box-shadow: 0 4px 6px -1px rgba(0, 0, 0, 0.2);
+            margin-top: -7px;
+            transition: transform 0.15s ease;
+        }
+        input[type=range]::-webkit-slider-thumb:hover {
+            transform: scale(1.15);
+        }
+
+        /* การจัดรูปแบบเศษส่วนคณิตศาสตร์ให้สวยงาม */
+        .math-frac {
+            display: inline-flex;
+            flex-direction: column;
+            align-items: center;
+            vertical-align: middle;
+            line-height: 1.05;
+            font-size: 0.9em;
+            margin: 0 2px;
+        }
+        .math-frac > span:first-child {
+            border-bottom: 1.5px solid currentColor;
+            padding: 0 3px 1px 3px;
+        }
+        .math-frac > span:last-child {
+            padding: 1px 3px 0 3px;
+        }
+
+        /* ป้องกันการเลือกข้อความขณะลากบน Canvas */
+        canvas {
+            touch-action: none;
+            user-select: none;
+            -webkit-user-select: none;
+        }
+
+        /* แอนิเมชันเปลี่ยนหน้าอย่างนุ่มนวล */
+        .page-fade {
+            animation: fadeIn 0.25s ease-out;
+        }
+        @keyframes fadeIn {
+            from { opacity: 0; transform: translateY(6px); }
+            to { opacity: 1; transform: translateY(0); }
+        }
+    </style>
+</head>
+<body class="text-slate-800 antialiased selection:bg-indigo-100 selection:text-indigo-800 min-h-screen flex flex-col">
+
+    <!-- แถบส่วนหัวและเมนูนำทางหลัก 4 แท็บ -->
+    <header class="bg-white/95 backdrop-blur-md border-b border-slate-200 sticky top-0 z-30 shadow-sm">
+        <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-3">
+            <div class="flex flex-col lg:flex-row lg:items-center lg:justify-between gap-3">
+                <!-- โลโก้และชื่อเว็บ -->
+                <div class="flex items-center justify-between">
+                    <div class="flex items-center gap-3">
+                        <div class="w-10 h-10 rounded-xl bg-gradient-to-br from-indigo-600 via-purple-600 to-pink-500 flex items-center justify-center text-white shadow-md shrink-0">
+                            <svg xmlns="http://www.w3.org/2000/svg" class="w-6 h-6" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round">
+                                <circle cx="12" cy="12" r="9"></circle>
+                                <line x1="12" y1="2" x2="12" y2="22"></line>
+                                <line x1="2" y1="12" x2="22" y2="12"></line>
+                                <line x1="12" y1="12" x2="18.36" y2="5.64" stroke="#fde047"></line>
+                            </svg>
+                        </div>
+                        <div>
+                            <h1 class="font-heading font-bold text-lg sm:text-xl text-slate-900 leading-tight">
+                                วงกลมหนึ่งหน่วย <span class="text-indigo-600 font-semibold">(Unit Circle)</span>
+                            </h1>
+                            <p class="text-xs text-slate-500">สื่อการเรียนรู้ตรีโกณมิติแบบโต้ตอบได้ • สมการ x<sup>2</sup> + y<sup>2</sup> = 1</p>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- แถบเมนูนำทางหลัก 4 แท็บ -->
+                <nav class="grid grid-cols-2 sm:flex items-center gap-1.5 bg-slate-100 p-1.5 rounded-2xl border border-slate-200/80">
+                    <button onclick="switchMainTab('beginner')" id="nav-beginner" class="main-nav-btn px-3.5 py-2 rounded-xl text-xs sm:text-sm font-heading font-semibold transition-all bg-white text-indigo-700 shadow-sm flex items-center justify-center gap-1.5">
+                        <span>🌱</span> <span>ปูพื้นฐานมือใหม่</span>
+                    </button>
+                    <button onclick="switchMainTab('explore')" id="nav-explore" class="main-nav-btn px-3.5 py-2 rounded-xl text-xs sm:text-sm font-heading font-semibold transition-all text-slate-600 hover:text-slate-900 flex items-center justify-center gap-1.5">
+                        <span>🧭</span> <span>สำรวจวงกลม & สูตร</span>
+                    </button>
+                    <button onclick="switchMainTab('quiz')" id="nav-quiz" class="main-nav-btn px-3.5 py-2 rounded-xl text-xs sm:text-sm font-heading font-semibold transition-all text-slate-600 hover:text-slate-900 flex items-center justify-center gap-1.5">
+                        <span>🎯</span> <span>แบบทดสอบ 3 ระดับ</span>
+                    </button>
+                    <button onclick="switchMainTab('creators')" id="nav-creators" class="main-nav-btn px-3.5 py-2 rounded-xl text-xs sm:text-sm font-heading font-semibold transition-all text-slate-600 hover:text-slate-900 flex items-center justify-center gap-1.5">
+                        <span>👥</span> <span>คณะผู้จัดทำ</span>
+                    </button>
+                </nav>
+            </div>
+        </div>
+    </header>
+
+    <!-- พื้นที่เนื้อหาหลัก -->
+    <main class="max-w-7xl w-full mx-auto px-4 sm:px-6 lg:px-8 py-6 flex-grow">
+
+        <!-- ===================================================================== -->
+        <!-- หน้า 1: ปูพื้นฐานมือใหม่ (Beginner's Guide) -->
+        <!-- ===================================================================== -->
+        <section id="page-beginner" class="main-page page-fade space-y-8">
+            <!-- แบนเนอร์ต้อนรับ -->
+            <div class="bg-gradient-to-r from-indigo-600 via-purple-600 to-pink-600 rounded-3xl p-6 sm:p-8 text-white shadow-lg relative overflow-hidden">
+                <div class="relative z-10 max-w-3xl">
+                    <span class="inline-block px-3 py-1 rounded-full bg-white/20 backdrop-blur-sm text-xs font-heading font-semibold mb-3">
+                        เริ่มต้นจากศูนย์ • เข้าใจง่ายใน 3 นาที
+                    </span>
+                    <h2 class="font-heading font-bold text-2xl sm:text-3xl leading-snug mb-2">
+                        วงกลมหนึ่งหน่วยคืออะไร? ทำไมถึงสำคัญกับตรีโกณมิติ?
+                    </h2>
+                    <p class="text-indigo-100 text-sm sm:text-base leading-relaxed">
+                        ลืมการท่องตารางตัวเลขยาวๆ ไปได้เลย! วงกลมหนึ่งหน่วยคือ <b>"แผนที่เรขาคณิต"</b> ที่ช่วยให้เรามองเห็นค่า sin, cos และ tan ได้จากตำแหน่งพิกัด (x, y) บนเส้นรอบวงทันที
+                    </p>
+                </div>
+            </div>
+
+            <!-- บทเรียน 4 ขั้นตอน -->
+            <div class="grid grid-cols-1 md:grid-cols-2 gap-6">
+                <!-- ขั้นที่ 1 -->
+                <div class="bg-white rounded-3xl p-6 shadow-sm border border-slate-200/80 flex flex-col justify-between">
+                    <div>
+                        <div class="flex items-center gap-3 mb-3">
+                            <span class="w-9 h-9 rounded-xl bg-indigo-100 text-indigo-700 font-heading font-bold flex items-center justify-center text-lg">1</span>
+                            <h3 class="font-heading font-bold text-lg text-slate-900">โครงสร้างวงกลมรัศมี 1 หน่วย</h3>
+                        </div>
+                        <p class="text-sm text-slate-600 leading-relaxed mb-3">
+                            คือวงกลมที่มีจุดศูนย์กลางอยู่ที่ <b>(0, 0)</b> และมีรัศมียาว <b>r = 1 หน่วย</b> (สมการ x<sup>2</sup> + y<sup>2</sup> = 1) โดยมีจุดเริ่มต้นการวัดมุมที่จุดขวาสุด <b>(1, 0)</b> ซึ่งตรงกับมุม <b>0°</b>
+                        </p>
+                        <div class="bg-indigo-50/70 rounded-2xl p-3.5 text-xs sm:text-sm text-indigo-900 space-y-1.5 border border-indigo-100">
+                            <div>🔄 <b>หมุนทวนเข็มนาฬิกา:</b> มุมจะมีค่าเป็น <b>บวก (+)</b> เช่น 30°, 90°, 180°</div>
+                            <div>🔃 <b>หมุนตามเข็มนาฬิกา:</b> มุมจะมีค่าเป็น <b>ลบ (−)</b> เช่น −30°, −90°</div>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- ขั้นที่ 2 -->
+                <div class="bg-white rounded-3xl p-6 shadow-sm border border-slate-200/80 flex flex-col justify-between">
+                    <div>
+                        <div class="flex items-center gap-3 mb-3">
+                            <span class="w-9 h-9 rounded-xl bg-emerald-100 text-emerald-700 font-heading font-bold flex items-center justify-center text-lg">2</span>
+                            <h3 class="font-heading font-bold text-lg text-slate-900">ความสัมพันธ์สามเหลี่ยมมุมฉาก (x = cos θ, y = sin θ)</h3>
+                        </div>
+                        <p class="text-sm text-slate-600 leading-relaxed mb-3">
+                            เมื่อลากเส้นรัศมีทำมุม θ กับแกน X จะเกิดรูปสามเหลี่ยมมุมฉากที่มีด้านตรงข้ามมุมฉากยาว <b>1 หน่วย</b> ทำให้พิกัด (x, y) บนเส้นรอบวงบอกค่าตรีโกณมิติได้ทันที:
+                        </p>
+                        <div class="grid grid-cols-2 gap-2.5 text-center font-mono text-sm">
+                            <div class="bg-emerald-50 border border-emerald-200 rounded-2xl p-3">
+                                <div class="font-bold text-emerald-700">ค่าแกน X = cos θ</div>
+                                <div class="text-xs text-slate-500 font-sans mt-0.5">ระยะในแนวนอน (ซ้าย-ขวา)</div>
+                            </div>
+                            <div class="bg-orange-50 border border-orange-200 rounded-2xl p-3">
+                                <div class="font-bold text-orange-700">ค่าแกน Y = sin θ</div>
+                                <div class="text-xs text-slate-500 font-sans mt-0.5">ความสูงแนวตั้ง (บน-ล่าง)</div>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- ขั้นที่ 3 -->
+                <div class="bg-white rounded-3xl p-6 shadow-sm border border-slate-200/80">
+                    <div class="flex items-center gap-3 mb-3">
+                        <span class="w-9 h-9 rounded-xl bg-pink-100 text-pink-700 font-heading font-bold flex items-center justify-center text-lg">3</span>
+                        <h3 class="font-heading font-bold text-lg text-slate-900">หน่วยเรเดียน (π) และเทคนิคนับนิ้วมือซ้าย</h3>
+                    </div>
+                    <p class="text-sm text-slate-600 leading-relaxed mb-3">
+                        ครึ่งวงกลม (180°) เท่ากับ <b>π เรเดียน</b> และเต็มรอบ (360°) เท่ากับ <b>2π เรเดียน</b> ส่วนมุมหลักในจตุภาคที่ 1 (0°, 30°, 45°, 60°, 90°) ใช้สูตรลัด <b>√จำนวนนิ้ว / 2</b> โดยแบมือซ้ายหันเข้าหาตัว:
+                    </p>
+                    <div class="bg-slate-50 rounded-2xl p-3.5 border border-slate-200/80 text-xs sm:text-sm space-y-1.5">
+                        <div>🖐️ เรียงนิ้วจากโป้งไปก้อย: <b>โป้ง (0°), ชี้ (30°), กลาง (45°), นาง (60°), ก้อย (90°)</b></div>
+                        <div>👉 พับนิ้วมุมที่ต้องการลง: <b>cos θ</b> นับจำนวนนิ้วฝั่งซ้าย, <b>sin θ</b> นับจำนวนนิ้วฝั่งขวา แล้วใส่ <b>√นิ้ว / 2</b></div>
+                    </div>
+                </div>
+
+                <!-- ขั้นที่ 4 -->
+                <div class="bg-white rounded-3xl p-6 shadow-sm border border-slate-200/80">
+                    <div class="flex items-center gap-3 mb-3">
+                        <span class="w-9 h-9 rounded-xl bg-amber-100 text-amber-700 font-heading font-bold flex items-center justify-center text-lg">4</span>
+                        <h3 class="font-heading font-bold text-lg text-slate-900">กฎ 4 ห้อง: "All - Sin - Tan - Cos"</h3>
+                    </div>
+                    <p class="text-sm text-slate-600 leading-relaxed mb-3">
+                        ระนาบพิกัดแบ่งวงกลมออกเป็น 4 จตุภาค ท่องจำทวนเข็มนาฬิกาจาก Q1 → Q4 ว่า <b>"All - Sin - Tan - Cos"</b> เพื่อดูว่าห้องไหนฟังก์ชันใดมีค่าเป็น <b>บวก (+)</b>:
+                    </p>
+                    <div class="grid grid-cols-2 gap-2 text-xs">
+                        <div class="bg-slate-50 p-2.5 rounded-xl border border-slate-200"><b class="text-orange-600">Q2 (90°–180°):</b> เฉพาะ <b>Sin</b> เป็นบวก</div>
+                        <div class="bg-indigo-50 p-2.5 rounded-xl border border-indigo-200"><b class="text-indigo-700">Q1 (0°–90°):</b> <b>All</b> เป็นบวกทุกค่า</div>
+                        <div class="bg-slate-50 p-2.5 rounded-xl border border-slate-200"><b class="text-pink-600">Q3 (180°–270°):</b> เฉพาะ <b>Tan</b> เป็นบวก</div>
+                        <div class="bg-slate-50 p-2.5 rounded-xl border border-slate-200"><b class="text-emerald-600">Q4 (270°–360°):</b> เฉพาะ <b>Cos</b> เป็นบวก</div>
+                    </div>
+                </div>
+            </div>
+
+            <!-- Mini Interactive Demo สำหรับมือใหม่ -->
+            <div class="bg-white rounded-3xl p-6 sm:p-8 shadow-md border border-indigo-100">
+                <div class="flex flex-col lg:flex-row items-center gap-8">
+                    <!-- ฝั่งซ้าย: Mini Canvas -->
+                    <div class="w-full max-w-[300px] aspect-square bg-slate-50 rounded-2xl border border-slate-200 p-2 shrink-0">
+                        <canvas id="miniDemoCanvas" class="w-full h-full"></canvas>
+                    </div>
+
+                    <!-- ฝั่งขวา: ปุ่มทดลองกดและคำบรรยายภาษาพูด -->
+                    <div class="flex-1 space-y-4 w-full">
+                        <div>
+                            <span class="text-xs font-bold uppercase tracking-wider text-indigo-600 bg-indigo-50 px-3 py-1 rounded-full">
+                                ทดลองหมุนมุมพื้นฐาน (Mini Demo)
+                            </span>
+                            <h3 class="font-heading font-bold text-xl text-slate-900 mt-2">
+                                ลองกดเลือกมุมด้านล่างเพื่อดูตำแหน่งจุดและคำอธิบายทีละขั้น
+                            </h3>
+                        </div>
+
+                        <!-- ปุ่มเลือกมุมพื้นฐาน 7 มุม -->
+                        <div class="flex flex-wrap gap-2" id="mini-demo-buttons">
+                            <button onclick="setMiniDemoAngle(0)" data-mdeg="0" class="mini-btn px-3.5 py-2 rounded-xl font-mono text-sm font-bold border transition bg-slate-50 text-slate-700 border-slate-200">0°</button>
+                            <button onclick="setMiniDemoAngle(30)" data-mdeg="30" class="mini-btn px-3.5 py-2 rounded-xl font-mono text-sm font-bold border transition bg-indigo-600 text-white border-indigo-600 shadow-sm">30°</button>
+                            <button onclick="setMiniDemoAngle(45)" data-mdeg="45" class="mini-btn px-3.5 py-2 rounded-xl font-mono text-sm font-bold border transition bg-slate-50 text-slate-700 border-slate-200">45°</button>
+                            <button onclick="setMiniDemoAngle(60)" data-mdeg="60" class="mini-btn px-3.5 py-2 rounded-xl font-mono text-sm font-bold border transition bg-slate-50 text-slate-700 border-slate-200">60°</button>
+                            <button onclick="setMiniDemoAngle(90)" data-mdeg="90" class="mini-btn px-3.5 py-2 rounded-xl font-mono text-sm font-bold border transition bg-slate-50 text-slate-700 border-slate-200">90°</button>
+                            <button onclick="setMiniDemoAngle(180)" data-mdeg="180" class="mini-btn px-3.5 py-2 rounded-xl font-mono text-sm font-bold border transition bg-slate-50 text-slate-700 border-slate-200">180°</button>
+                            <button onclick="setMiniDemoAngle(270)" data-mdeg="270" class="mini-btn px-3.5 py-2 rounded-xl font-mono text-sm font-bold border transition bg-slate-50 text-slate-700 border-slate-200">270°</button>
+                        </div>
+
+                        <!-- กล่องคำบรรยายภาษาพูดแบบเรียลไทม์ -->
+                        <div id="mini-demo-speech" class="bg-gradient-to-br from-indigo-50 to-purple-50 border border-indigo-200/80 rounded-2xl p-4 sm:p-5 text-sm sm:text-base text-slate-700 leading-relaxed">
+                            <!-- อัปเดตด้วย JS -->
+                        </div>
+
+                        <!-- ปุ่มทางลัดไปหน้าถัดไป -->
+                        <div class="pt-2 flex flex-wrap gap-3">
+                            <button onclick="switchMainTab('explore')" class="px-5 py-2.5 rounded-xl bg-indigo-600 hover:bg-indigo-700 text-white font-heading font-semibold text-sm shadow-sm transition flex items-center gap-2">
+                                <span>🧭 ไปลองหมุนวงกลมตัวเต็ม & ดูสูตร</span>
+                            </button>
+                            <button onclick="switchMainTab('quiz')" class="px-5 py-2.5 rounded-xl bg-emerald-600 hover:bg-emerald-700 text-white font-heading font-semibold text-sm shadow-sm transition flex items-center gap-2">
+                                <span>🎯 เริ่มทำแบบทดสอบ Level 1</span>
+                            </button>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </section>
+
+        <!-- ===================================================================== -->
+        <!-- หน้า 2: สำรวจวงกลม & สูตร (Interactive Unit Circle & Formulas) -->
+        <!-- ===================================================================== -->
+        <section id="page-explore" class="main-page hidden page-fade space-y-8">
+            
+            <!-- แถบเครื่องมือสลับโหมดตัวเลข -->
+            <div class="flex flex-wrap items-center justify-between gap-3 bg-white px-5 py-3.5 rounded-2xl border border-slate-200/80 shadow-sm">
+                <div class="text-sm text-slate-600">
+                    💡 <b>คำแนะนำ:</b> ลากจุดสีแดงบนเส้นรอบวง หรือเลือกมุมมาตรฐานเพื่อดูค่าฟังก์ชันตรีโกณมิติและพิสูจน์สูตรด้านล่าง
+                </div>
+                <div class="flex items-center bg-slate-100 p-1 rounded-xl border border-slate-200">
+                    <button id="btn-mode-exact" onclick="setDisplayMode('exact')" class="px-3.5 py-1.5 rounded-lg text-xs sm:text-sm font-heading font-semibold transition-all bg-white text-indigo-700 shadow-sm">
+                        ค่าติดรูท / เศษส่วน (√)
+                    </button>
+                    <button id="btn-mode-decimal" onclick="setDisplayMode('decimal')" class="px-3.5 py-1.5 rounded-lg text-xs sm:text-sm font-heading font-semibold transition-all text-slate-600 hover:text-slate-900">
+                        ค่าทศนิยม (0.000)
+                    </button>
+                </div>
+            </div>
+
+            <!-- ส่วนบน: กราฟิก 2D Canvas + แผงควบคุมและค่าเรียลไทม์ -->
+            <div class="grid grid-cols-1 lg:grid-cols-12 gap-6 items-start">
+                
+                <!-- คอลัมน์ซ้าย: Interactive 2D Canvas (7 ส่วน) -->
+                <div class="lg:col-span-7 bg-white rounded-3xl shadow-md border border-slate-200/80 p-4 sm:p-6 flex flex-col">
+                    <div class="flex flex-wrap items-center justify-between gap-2 mb-3">
+                        <div id="quadrant-badge" class="inline-flex items-center gap-2 px-3.5 py-1.5 rounded-full text-xs sm:text-sm font-heading font-semibold bg-indigo-50 text-indigo-700 border border-indigo-200 transition-colors">
+                            <span class="w-2.5 h-2.5 rounded-full bg-indigo-600 animate-pulse"></span>
+                            <span id="quadrant-text">จตุภาคที่ 1 (Q1) • เครื่องหมาย (+, +)</span>
+                        </div>
+                        <label class="inline-flex items-center gap-1.5 cursor-pointer bg-slate-100 hover:bg-slate-200/70 px-2.5 py-1 rounded-lg transition text-xs">
+                            <input type="checkbox" id="snap-toggle" checked class="rounded text-indigo-600 focus:ring-indigo-500">
+                            <span class="font-medium text-slate-700">ดูดเข้ามุมหลัก (Snap)</span>
+                        </label>
+                    </div>
+
+                    <div id="canvas-wrapper" class="relative w-full aspect-square max-h-[520px] mx-auto bg-slate-50/50 rounded-2xl border border-slate-200/70 overflow-hidden cursor-grab active:cursor-grabbing">
+                        <canvas id="unitCircleCanvas"></canvas>
+                        
+                        <div class="absolute top-3 left-3 bg-white/95 backdrop-blur-sm px-3 py-2 rounded-xl border border-slate-200 shadow-sm pointer-events-none">
+                            <div class="text-[11px] font-semibold text-slate-400 uppercase tracking-wider">พิกัดจุดบนเส้นรอบวง (x, y)</div>
+                            <div class="font-mono text-sm sm:text-base font-bold mt-0.5 flex items-center gap-1">
+                                <span>P(</span>
+                                <span id="canvas-coord-x" class="text-emerald-600">√3/2</span>
+                                <span>,</span>
+                                <span id="canvas-coord-y" class="text-orange-600">1/2</span>
+                                <span>)</span>
+                            </div>
+                        </div>
+
+                        <div class="absolute bottom-2.5 inset-x-0 text-center pointer-events-none">
+                            <span class="inline-block bg-slate-900/75 text-white text-[11px] sm:text-xs px-3 py-1 rounded-full backdrop-blur-sm">
+                                👆 คลิกหรือลากจุดสีแดงบนเส้นรอบวงเพื่อเปลี่ยนมุม
+                            </span>
+                        </div>
+                    </div>
+
+                    <!-- คำอธิบายสีเส้น -->
+                    <div class="grid grid-cols-3 gap-2 mt-4 pt-3 border-t border-slate-100 text-xs sm:text-sm">
+                        <div class="flex items-center justify-center gap-2 bg-indigo-50/70 py-2 px-2 rounded-xl border border-indigo-100">
+                            <span class="w-4 h-1.5 rounded-full bg-indigo-500"></span>
+                            <span class="font-medium text-slate-700">รัศมี <b class="font-mono text-indigo-700">r = 1</b></span>
+                        </div>
+                        <div class="flex items-center justify-center gap-2 bg-emerald-50/70 py-2 px-2 rounded-xl border border-emerald-100">
+                            <span class="w-4 h-1.5 rounded-full bg-emerald-500"></span>
+                            <span class="font-medium text-slate-700">แกน X = <b class="font-mono text-emerald-700">cos θ</b></span>
+                        </div>
+                        <div class="flex items-center justify-center gap-2 bg-orange-50/70 py-2 px-2 rounded-xl border border-orange-100">
+                            <span class="w-4 h-1.5 rounded-full bg-orange-500"></span>
+                            <span class="font-medium text-slate-700">แกน Y = <b class="font-mono text-orange-700">sin θ</b></span>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- คอลัมน์ขวา: แผงควบคุม & ค่าตรีโกณมิติ 6 ฟังก์ชัน (5 ส่วน) -->
+                <div class="lg:col-span-5 space-y-5">
+                    
+                    <!-- การ์ดควบคุมมุม -->
+                    <div class="bg-white rounded-3xl shadow-md border border-slate-200/80 p-5 sm:p-6">
+                        <div class="flex items-center justify-between mb-4">
+                            <h2 class="font-heading font-bold text-base sm:text-lg text-slate-800 flex items-center gap-2">
+                                <span class="w-2 h-6 rounded-full bg-indigo-600"></span>
+                                ควบคุมขนาดของมุม (θ)
+                            </h2>
+                            <button onclick="resetAngle()" class="text-xs font-medium text-indigo-600 hover:text-indigo-800 bg-indigo-50 hover:bg-indigo-100 px-2.5 py-1 rounded-lg transition">
+                                รีเซ็ต 30°
+                            </button>
+                        </div>
+
+                        <div class="grid grid-cols-2 gap-3 mb-5">
+                            <div class="bg-gradient-to-br from-indigo-50 to-purple-50 border border-indigo-100 rounded-2xl p-3.5 text-center">
+                                <div class="text-xs font-semibold text-indigo-500 mb-1">มุมองศา (Degree)</div>
+                                <div id="readout-degree" class="font-mono text-2xl sm:text-3xl font-bold text-indigo-900">30°</div>
+                            </div>
+                            <div class="bg-gradient-to-br from-pink-50 to-rose-50 border border-pink-100 rounded-2xl p-3.5 text-center">
+                                <div class="text-xs font-semibold text-pink-500 mb-1">มุมเรเดียน (Radian)</div>
+                                <div id="readout-radian" class="font-mono text-xl sm:text-2xl font-bold text-pink-900 flex items-center justify-center min-h-[36px]">
+                                    <span class="math-frac"><span>π</span><span>6</span></span>
+                                </div>
+                            </div>
+                        </div>
+
+                        <div class="mb-5">
+                            <div class="flex justify-between text-xs font-mono text-slate-400 mb-1.5">
+                                <span>0°</span><span>90°</span><span>180°</span><span>270°</span><span>360°</span>
+                            </div>
+                            <input type="range" id="angle-slider" min="0" max="360" step="1" value="30" class="w-full">
+                        </div>
+
+                        <div>
+                            <div class="text-xs font-semibold text-slate-500 mb-2">เลือกมุมมาตรฐาน 17 มุมบนวงกลมหนึ่งหน่วย:</div>
+                            <div id="preset-buttons" class="grid grid-cols-6 gap-1.5"></div>
+                        </div>
+                    </div>
+
+                    <!-- การ์ดแสดงค่าฟังก์ชันตรีโกณมิติ 6 ฟังก์ชัน -->
+                    <div class="bg-white rounded-3xl shadow-md border border-slate-200/80 p-5 sm:p-6">
+                        <div class="flex items-center justify-between mb-4">
+                            <h2 class="font-heading font-bold text-base sm:text-lg text-slate-800 flex items-center gap-2">
+                                <span class="w-2 h-6 rounded-full bg-emerald-500"></span>
+                                ค่าฟังก์ชันตรีโกณมิติทั้ง 6 ค่า
+                            </h2>
+                            <span id="mode-badge" class="text-[11px] font-semibold px-2.5 py-0.5 rounded-full bg-slate-100 text-slate-600">โหมดค่าแม่นยำ</span>
+                        </div>
+
+                        <div class="grid grid-cols-3 gap-2.5 mb-3">
+                            <div class="rounded-2xl p-3 bg-orange-50/80 border-2 border-orange-200 text-center">
+                                <div class="text-xs font-bold text-orange-600 font-mono">sin θ</div>
+                                <div class="text-[10px] text-orange-500/80 mb-1">ค่าแกน Y (y)</div>
+                                <div id="val-sin" class="font-mono text-base sm:text-lg font-bold text-slate-800 min-h-[34px] flex items-center justify-center"></div>
+                            </div>
+                            <div class="rounded-2xl p-3 bg-emerald-50/80 border-2 border-emerald-200 text-center">
+                                <div class="text-xs font-bold text-emerald-600 font-mono">cos θ</div>
+                                <div class="text-[10px] text-emerald-500/80 mb-1">ค่าแกน X (x)</div>
+                                <div id="val-cos" class="font-mono text-base sm:text-lg font-bold text-slate-800 min-h-[34px] flex items-center justify-center"></div>
+                            </div>
+                            <div class="rounded-2xl p-3 bg-pink-50/80 border-2 border-pink-200 text-center">
+                                <div class="text-xs font-bold text-pink-600 font-mono">tan θ</div>
+                                <div class="text-[10px] text-pink-500/80 mb-1">อัตราส่วน y/x</div>
+                                <div id="val-tan" class="font-mono text-base sm:text-lg font-bold text-slate-800 min-h-[34px] flex items-center justify-center"></div>
+                            </div>
+                        </div>
+
+                        <div class="grid grid-cols-3 gap-2.5">
+                            <div class="rounded-2xl p-2.5 bg-slate-50 border border-slate-200 text-center">
+                                <div class="text-xs font-bold text-orange-700/80 font-mono">cosec θ</div>
+                                <div class="text-[10px] text-slate-400 mb-1">1 / sin θ</div>
+                                <div id="val-csc" class="font-mono text-sm sm:text-base font-bold text-slate-700 min-h-[30px] flex items-center justify-center"></div>
+                            </div>
+                            <div class="rounded-2xl p-2.5 bg-slate-50 border border-slate-200 text-center">
+                                <div class="text-xs font-bold text-emerald-700/80 font-mono">sec θ</div>
+                                <div class="text-[10px] text-slate-400 mb-1">1 / cos θ</div>
+                                <div id="val-sec" class="font-mono text-sm sm:text-base font-bold text-slate-700 min-h-[30px] flex items-center justify-center"></div>
+                            </div>
+                            <div class="rounded-2xl p-2.5 bg-slate-50 border border-slate-200 text-center">
+                                <div class="text-xs font-bold text-pink-700/80 font-mono">cot θ</div>
+                                <div class="text-[10px] text-slate-400 mb-1">1 / tan θ</div>
+                                <div id="val-cot" class="font-mono text-sm sm:text-base font-bold text-slate-700 min-h-[30px] flex items-center justify-center"></div>
+                            </div>
+                        </div>
+                    </div>
+
+                </div>
+            </div>
+
+            <!-- ส่วนล่าง: คลังสูตรตรีโกณมิติ 4 หมวดหมู่ + พิสูจน์เอกลักษณ์แบบเรียลไทม์ -->
+            <div class="bg-white rounded-3xl shadow-md border border-slate-200/80 p-5 sm:p-8">
+                <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-4 pb-5 border-b border-slate-100">
+                    <div>
+                        <h2 class="font-heading font-bold text-xl sm:text-2xl text-slate-900 flex items-center gap-2.5">
+                            <span class="w-8 h-8 rounded-lg bg-amber-100 text-amber-600 flex items-center justify-center text-lg">📐</span>
+                            คลังสูตรตรีโกณมิติและระบบพิสูจน์แบบเรียลไทม์
+                        </h2>
+                        <p class="text-sm text-slate-500 mt-1">สรุปสูตรสำคัญพร้อมแทนค่าตัวเลขจริงตามมุม <b id="formula-angle-ref" class="text-indigo-600 font-mono">30°</b> ที่คุณเลือกอยู่</p>
+                    </div>
+
+                    <div class="flex flex-wrap gap-1.5 bg-slate-100 p-1.5 rounded-2xl">
+                        <button onclick="switchFormulaTab('pythagoras')" id="tab-pythagoras" class="formula-tab px-3.5 py-2 rounded-xl text-xs sm:text-sm font-heading font-semibold bg-white text-indigo-700 shadow-sm transition">
+                            1. เอกลักษณ์ & นิยาม
+                        </button>
+                        <button onclick="switchFormulaTab('astc')" id="tab-astc" class="formula-tab px-3.5 py-2 rounded-xl text-xs sm:text-sm font-heading font-semibold text-slate-600 hover:text-slate-900 transition">
+                            2. เทคนิคจำ 4 จตุภาค
+                        </button>
+                        <button onclick="switchFormulaTab('compound')" id="tab-compound" class="formula-tab px-3.5 py-2 rounded-xl text-xs sm:text-sm font-heading font-semibold text-slate-600 hover:text-slate-900 transition">
+                            3. มุมประกอบ & มุมสองเท่า
+                        </button>
+                        <button onclick="switchFormulaTab('conversion')" id="tab-conversion" class="formula-tab px-3.5 py-2 rounded-xl text-xs sm:text-sm font-heading font-semibold text-slate-600 hover:text-slate-900 transition">
+                            4. การแปลงหน่วยมุม
+                        </button>
+                    </div>
+                </div>
+
+                <div class="mt-6">
+                    <!-- แท็บ 1: เอกลักษณ์พีทาโกรัส -->
+                    <div id="content-pythagoras" class="formula-panel grid grid-cols-1 lg:grid-cols-2 gap-6">
+                        <div class="bg-gradient-to-br from-indigo-50 via-white to-purple-50 rounded-2xl p-5 border border-indigo-100">
+                            <div class="inline-block px-3 py-1 rounded-full bg-indigo-600 text-white text-xs font-semibold mb-3">
+                                เอกลักษณ์พีทาโกรัส (Live Proof)
+                            </div>
+                            <h3 class="font-heading font-bold text-lg text-slate-800 mb-2">
+                                sin<sup>2</sup>θ + cos<sup>2</sup>θ = 1
+                            </h3>
+                            <p class="text-sm text-slate-600 mb-4 leading-relaxed">
+                                จากทฤษฎีบทพีทาโกรัสในรูปสามเหลี่ยมมุมฉากที่มีรัศมียาว r = 1 หน่วย จะได้ว่า y<sup>2</sup> + x<sup>2</sup> = 1 เสมอไม่ว่าจะเป็นมุมใดก็ตาม:
+                            </p>
+                            
+                            <div class="bg-white rounded-xl p-4 border border-indigo-200/80 shadow-sm font-mono text-sm sm:text-base space-y-2">
+                                <div class="text-slate-500 text-xs">แทนค่าเมื่อมุม θ = <span id="proof-deg" class="font-bold text-indigo-600">30°</span> :</div>
+                                <div class="flex flex-wrap items-center gap-1.5 text-slate-800">
+                                    <span>(</span>
+                                    <span id="proof-sin" class="text-orange-600 font-bold">0.500</span>
+                                    <span>)<sup>2</sup> + (</span>
+                                    <span id="proof-cos" class="text-emerald-600 font-bold">0.866</span>
+                                    <span>)<sup>2</sup></span>
+                                </div>
+                                <div class="flex flex-wrap items-center gap-1.5 text-slate-800">
+                                    <span>=</span>
+                                    <span id="proof-sin2" class="text-orange-600 font-bold">0.250</span>
+                                    <span>+</span>
+                                    <span id="proof-cos2" class="text-emerald-600 font-bold">0.750</span>
+                                    <span>=</span>
+                                    <span class="px-2 py-0.5 rounded bg-emerald-100 text-emerald-800 font-bold">1.000 ✓</span>
+                                </div>
+                            </div>
+                        </div>
+
+                        <div class="grid grid-cols-1 sm:grid-cols-2 gap-4">
+                            <div class="bg-slate-50 rounded-2xl p-4 border border-slate-200/80">
+                                <h4 class="font-heading font-bold text-sm text-indigo-700 mb-2">เอกลักษณ์ตรีโกณมิติอื่นๆ</h4>
+                                <ul class="space-y-2 font-mono text-sm text-slate-700">
+                                    <li class="bg-white p-2 rounded-lg border border-slate-100">1 + tan<sup>2</sup>θ = sec<sup>2</sup>θ</li>
+                                    <li class="bg-white p-2 rounded-lg border border-slate-100">1 + cot<sup>2</sup>θ = cosec<sup>2</sup>θ</li>
+                                </ul>
+                            </div>
+                            <div class="bg-slate-50 rounded-2xl p-4 border border-slate-200/80">
+                                <h4 class="font-heading font-bold text-sm text-pink-700 mb-2">ความสัมพันธ์อัตราส่วน</h4>
+                                <ul class="space-y-2 font-mono text-sm text-slate-700">
+                                    <li class="bg-white p-2 rounded-lg border border-slate-100">tan θ = sin θ / cos θ</li>
+                                    <li class="bg-white p-2 rounded-lg border border-slate-100">cot θ = cos θ / sin θ</li>
+                                </ul>
+                            </div>
+                            <div class="sm:col-span-2 bg-amber-50/70 rounded-2xl p-4 border border-amber-200/70">
+                                <h4 class="font-heading font-bold text-sm text-amber-800 mb-1">💡 เคล็ดลับจำมุมหลักในจตุภาคที่ 1 (รูทส่วน 2)</h4>
+                                <p class="text-xs sm:text-sm text-amber-900/80 leading-relaxed">
+                                    ค่าของ <b>sin</b> สำหรับมุม 0°, 30°, 45°, 60°, 90° เรียงตามลำดับคือ 
+                                    <span class="font-mono font-bold bg-white px-1.5 py-0.5 rounded">√0/2, √1/2, √2/2, √3/2, √4/2</span> 
+                                    ส่วนค่า <b>cos</b> ให้ไล่ย้อนกลับจากขวาไปซ้าย!
+                                </p>
+                            </div>
+                        </div>
+                    </div>
+
+                    <!-- แท็บ 2: เทคนิคจำ 4 จตุภาค -->
+                    <div id="content-astc" class="formula-panel hidden grid grid-cols-1 lg:grid-cols-12 gap-6 items-center">
+                        <div class="lg:col-span-6 grid grid-cols-2 gap-3 max-w-md mx-auto w-full">
+                            <div id="astc-q2" class="rounded-2xl p-4 border-2 border-slate-200 bg-slate-50 transition-all">
+                                <div class="flex justify-between items-center mb-1">
+                                    <span class="text-xs font-bold text-slate-400">จตุภาคที่ 2 (Q2)</span>
+                                    <span class="font-mono text-xs font-bold text-slate-500">(−, +)</span>
+                                </div>
+                                <div class="font-heading font-bold text-xl text-orange-600">S — Sin</div>
+                                <p class="text-xs text-slate-600 mt-1">เฉพาะ <b>sin θ</b> และ <b>cosec θ</b> เป็นบวก (+)</p>
+                                <div class="text-[11px] font-mono text-slate-400 mt-2">มุมอ้างอิง: 180° − θ</div>
+                            </div>
+
+                            <div id="astc-q1" class="rounded-2xl p-4 border-2 border-indigo-400 bg-indigo-50/70 shadow-sm transition-all">
+                                <div class="flex justify-between items-center mb-1">
+                                    <span class="text-xs font-bold text-indigo-500">จตุภาคที่ 1 (Q1)</span>
+                                    <span class="font-mono text-xs font-bold text-indigo-600">(+, +)</span>
+                                </div>
+                                <div class="font-heading font-bold text-xl text-indigo-700">A — All</div>
+                                <p class="text-xs text-slate-700 mt-1"><b>ทุกฟังก์ชัน</b> มีค่าเป็นบวก (+) ทั้งหมด</p>
+                                <div class="text-[11px] font-mono text-indigo-500 mt-2">มุมอ้างอิง: θ</div>
+                            </div>
+
+                            <div id="astc-q3" class="rounded-2xl p-4 border-2 border-slate-200 bg-slate-50 transition-all">
+                                <div class="flex justify-between items-center mb-1">
+                                    <span class="text-xs font-bold text-slate-400">จตุภาคที่ 3 (Q3)</span>
+                                    <span class="font-mono text-xs font-bold text-slate-500">(−, −)</span>
+                                </div>
+                                <div class="font-heading font-bold text-xl text-pink-600">T — Tan</div>
+                                <p class="text-xs text-slate-600 mt-1">เฉพาะ <b>tan θ</b> และ <b>cot θ</b> เป็นบวก (+)</p>
+                                <div class="text-[11px] font-mono text-slate-400 mt-2">มุมอ้างอิง: 180° + θ</div>
+                            </div>
+
+                            <div id="astc-q4" class="rounded-2xl p-4 border-2 border-slate-200 bg-slate-50 transition-all">
+                                <div class="flex justify-between items-center mb-1">
+                                    <span class="text-xs font-bold text-slate-400">จตุภาคที่ 4 (Q4)</span>
+                                    <span class="font-mono text-xs font-bold text-slate-500">(+, −)</span>
+                                </div>
+                                <div class="font-heading font-bold text-xl text-emerald-600">C — Cos</div>
+                                <p class="text-xs text-slate-600 mt-1">เฉพาะ <b>cos θ</b> และ <b>sec θ</b> เป็นบวก (+)</p>
+                                <div class="text-[11px] font-mono text-slate-400 mt-2">มุมอ้างอิง: 360° − θ</div>
+                            </div>
+                        </div>
+
+                        <div class="lg:col-span-6 space-y-4">
+                            <div class="bg-indigo-50/60 rounded-2xl p-5 border border-indigo-100">
+                                <h3 class="font-heading font-bold text-lg text-indigo-900 mb-2">
+                                    เทคนิคท่องจำ: "All - Sin - Tan - Cos" (A-S-T-C)
+                                </h3>
+                                <p class="text-sm text-slate-700 leading-relaxed mb-3">
+                                    จำทวนเข็มนาฬิกาเริ่มจากจตุภาคที่ 1 ถึง 4 ว่า <b>"ออล - ซายน์ - แทน - คอส"</b> เพื่อบอกว่าในจตุภาคนั้นๆ ฟังก์ชันใดมีค่าเป็นบวก:
+                                </p>
+                                <ul class="space-y-2 text-sm text-slate-700">
+                                    <li><b class="text-indigo-600">• Q1 (0° – 90°):</b> <b>All</b> เป็นบวกทั้งหมด เพราะพิกัด (x, y) เป็น (+, +)</li>
+                                    <li><b class="text-orange-600">• Q2 (90° – 180°):</b> <b>Sin</b> (และ cosec) เป็นบวก เพราะค่า y อยู่เหนือแกน X เป็น (−, +)</li>
+                                    <li><b class="text-pink-600">• Q3 (180° – 270°):</b> <b>Tan</b> (และ cot) เป็นบวก เพราะลบหารลบได้บวก (−)/(−) = (+)</li>
+                                    <li><b class="text-emerald-600">• Q4 (270° – 360°):</b> <b>Cos</b> (และ sec) เป็นบวก เพราะค่า x อยู่ทางขวาของแกน Y เป็น (+, −)</li>
+                                </ul>
+                            </div>
+                        </div>
+                    </div>
+
+                    <!-- แท็บ 3: มุมประกอบ & มุมสองเท่า -->
+                    <div id="content-compound" class="formula-panel hidden grid grid-cols-1 md:grid-cols-2 gap-6">
+                        <div class="bg-slate-50 rounded-2xl p-5 border border-slate-200/80">
+                            <h3 class="font-heading font-bold text-base sm:text-lg text-slate-800 mb-3 flex items-center gap-2">
+                                <span class="w-2.5 h-2.5 rounded-full bg-pink-500"></span>
+                                สูตรผลบวกและผลต่างของมุม
+                            </h3>
+                            <div class="space-y-2.5 font-mono text-xs sm:text-sm">
+                                <div class="bg-white p-3 rounded-xl border border-slate-200/70">
+                                    <span class="text-orange-600 font-bold">sin(A + B)</span> = sin A cos B + cos A sin B
+                                </div>
+                                <div class="bg-white p-3 rounded-xl border border-slate-200/70">
+                                    <span class="text-orange-600 font-bold">sin(A − B)</span> = sin A cos B − cos A sin B
+                                </div>
+                                <div class="bg-white p-3 rounded-xl border border-slate-200/70">
+                                    <span class="text-emerald-600 font-bold">cos(A + B)</span> = cos A cos B − sin A sin B
+                                </div>
+                                <div class="bg-white p-3 rounded-xl border border-slate-200/70">
+                                    <span class="text-emerald-600 font-bold">cos(A − B)</span> = cos A cos B + sin A sin B
+                                </div>
+                            </div>
+                        </div>
+
+                        <div class="bg-gradient-to-br from-emerald-50/70 to-teal-50/70 rounded-2xl p-5 border border-emerald-200/80">
+                            <h3 class="font-heading font-bold text-base sm:text-lg text-slate-800 mb-3 flex items-center gap-2">
+                                <span class="w-2.5 h-2.5 rounded-full bg-emerald-500"></span>
+                                สูตรมุมสองเท่า (Double Angle)
+                            </h3>
+                            <div class="space-y-2.5 font-mono text-xs sm:text-sm mb-4">
+                                <div class="bg-white p-3 rounded-xl border border-emerald-100">
+                                    <span class="text-orange-600 font-bold">sin(2θ)</span> = 2 sin θ cos θ
+                                </div>
+                                <div class="bg-white p-3 rounded-xl border border-emerald-100">
+                                    <span class="text-emerald-600 font-bold">cos(2θ)</span> = cos<sup>2</sup>θ − sin<sup>2</sup>θ = 2cos<sup>2</sup>θ − 1
+                                </div>
+                                <div class="bg-white p-3 rounded-xl border border-emerald-100">
+                                    <span class="text-pink-600 font-bold">tan(2θ)</span> = 2 tan θ / (1 − tan<sup>2</sup>θ)
+                                </div>
+                            </div>
+
+                            <div class="bg-white/90 rounded-xl p-3.5 border border-emerald-200 text-xs sm:text-sm">
+                                <div class="font-semibold text-emerald-800 mb-1">
+                                    คำนวณมุมสองเท่าเมื่อ θ = <span id="double-theta-deg" class="font-mono">30°</span> (2θ = <span id="double-2theta-deg" class="font-mono">60°</span>):
+                                </div>
+                                <div class="font-mono text-slate-700 flex flex-wrap gap-4 mt-1.5">
+                                    <span>sin(2θ) = <b id="double-sin-val" class="text-orange-600">0.866</b></span>
+                                    <span>cos(2θ) = <b id="double-cos-val" class="text-emerald-600">0.500</b></span>
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+
+                    <!-- แท็บ 4: การแปลงหน่วยมุม -->
+                    <div id="content-conversion" class="formula-panel hidden grid grid-cols-1 md:grid-cols-2 gap-6">
+                        <div class="bg-slate-50 rounded-2xl p-5 border border-slate-200/80">
+                            <h3 class="font-heading font-bold text-base sm:text-lg text-slate-800 mb-3">
+                                ความสัมพันธ์ระหว่าง องศา (Degree) และ เรเดียน (Radian)
+                            </h3>
+                            <p class="text-sm text-slate-600 mb-4 leading-relaxed">
+                                เส้นรอบวงของวงกลมหนึ่งหน่วยยาว 2πr = 2π(1) = 2π หน่วย ซึ่งเท่ากับมุมรอบจุดศูนย์กลาง 360° ดังนั้นครึ่งวงกลม 180° จึงมีค่าเท่ากับ π เรเดียน
+                            </p>
+                            <div class="grid grid-cols-1 sm:grid-cols-2 gap-3 font-mono text-sm">
+                                <div class="bg-white p-3.5 rounded-xl border border-indigo-100">
+                                    <div class="text-xs text-indigo-500 font-sans font-semibold mb-1">แปลง องศา → เรเดียน</div>
+                                    <div class="font-bold text-slate-800">rad = deg × (π / 180°)</div>
+                                </div>
+                                <div class="bg-white p-3.5 rounded-xl border border-pink-100">
+                                    <div class="text-xs text-pink-500 font-sans font-semibold mb-1">แปลง เรเดียน → องศา</div>
+                                    <div class="font-bold text-slate-800">deg = rad × (180° / π)</div>
+                                </div>
+                            </div>
+                        </div>
+
+                        <div class="bg-gradient-to-br from-amber-50 to-orange-50/60 rounded-2xl p-5 border border-amber-200/80 flex flex-col justify-center">
+                            <div class="text-xs font-bold uppercase tracking-wider text-amber-600 mb-2">ตัวอย่างการแปลงมุมปัจจุบัน</div>
+                            <div class="bg-white rounded-xl p-4 border border-amber-200 font-mono text-sm sm:text-base space-y-2">
+                                <div class="text-slate-700">มุมองศา: <b id="conv-deg" class="text-indigo-600">30°</b></div>
+                                <div class="text-slate-700">วิธีคิด: <span id="conv-step">30° × (π / 180°)</span></div>
+                                <div class="text-slate-800 pt-1 border-t border-slate-100">
+                                    ผลลัพธ์: <b id="conv-rad-exact" class="text-pink-600">π/6</b> เรเดียน <span class="text-slate-400 text-xs">(≈ <span id="conv-rad-dec">0.524</span> rad)</span>
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </section>
+
+        <!-- ===================================================================== -->
+        <!-- หน้า 3: แบบทดสอบ 3 ระดับ (Interactive Quiz 3 Levels) -->
+        <!-- ===================================================================== -->
+        <section id="page-quiz" class="main-page hidden page-fade space-y-6">
+            
+            <!-- มุมมองที่ 1: หน้าเลือกด่าน (Quiz Menu) -->
+            <div id="quiz-menu-view" class="space-y-6">
+                <div class="bg-white rounded-3xl p-6 sm:p-8 shadow-md border border-slate-200/80 flex flex-col md:flex-row items-start md:items-center justify-between gap-4">
+                    <div>
+                        <span class="inline-block px-3 py-1 rounded-full bg-emerald-100 text-emerald-700 text-xs font-heading font-semibold mb-2">
+                            ทดสอบความเข้าใจเรื่องวงกลมหนึ่งหน่วย
+                        </span>
+                        <h2 class="font-heading font-bold text-2xl sm:text-3xl text-slate-900">
+                            แบบทดสอบท้าทาย 3 ระดับ (3 Levels)
+                        </h2>
+                        <p class="text-sm text-slate-600 mt-1">
+                            เลือกฝึกฝนทีละระดับ หรือกดปุ่มด้านขวาเพื่อเล่นเรียงลำดับตั้งแต่ Level 1 ถึง Level 3 อย่างต่อเนื่อง
+                        </p>
+                    </div>
+                    <button onclick="startQuiz(1, true)" class="px-6 py-3.5 rounded-2xl bg-gradient-to-r from-indigo-600 to-purple-600 hover:from-indigo-700 hover:to-purple-700 text-white font-heading font-bold text-sm sm:text-base shadow-md transition transform hover:-translate-y-0.5 shrink-0">
+                        🚀 เริ่มเล่นเรียงลำดับ (Level 1 → 3)
+                    </button>
+                </div>
+
+                <!-- การ์ดเลือกด่าน 3 ระดับ -->
+                <div class="grid grid-cols-1 md:grid-cols-3 gap-6">
+                    <!-- Level 1 -->
+                    <div class="bg-white rounded-3xl p-6 shadow-md border-2 border-emerald-200/80 flex flex-col justify-between hover:shadow-lg transition">
+                        <div>
+                            <div class="flex items-center justify-between mb-4">
+                                <span class="px-3 py-1 rounded-full bg-emerald-100 text-emerald-800 font-heading font-bold text-xs">LEVEL 1 • พื้นฐาน</span>
+                                <span id="medal-lvl-1" class="text-2xl" title="เหรียญรางวัล">🌱</span>
+                            </div>
+                            <h3 class="font-heading font-bold text-xl text-slate-900 mb-2">พิกัด จตุภาค & หน่วยมุม</h3>
+                            <p class="text-sm text-slate-600 leading-relaxed mb-4">
+                                ทดสอบความเข้าใจพื้นฐานเกี่ยวกับพิกัด (x, y) เครื่องหมายใน 4 จตุภาค และการแปลงมุมองศา-เรเดียน
+                            </p>
+                        </div>
+                        <div class="space-y-3 pt-4 border-t border-slate-100">
+                            <div class="flex justify-between text-xs font-semibold text-slate-500">
+                                <span>คะแนนสูงสุด:</span>
+                                <span id="best-score-1" class="font-mono text-emerald-700 font-bold">ยังไม่เคยเล่น (0/5)</span>
+                            </div>
+                            <button onclick="startQuiz(1, false)" class="w-full py-3 rounded-xl bg-emerald-600 hover:bg-emerald-700 text-white font-heading font-semibold text-sm transition">
+                                เข้าเล่น Level 1
+                            </button>
+                        </div>
+                    </div>
+
+                    <!-- Level 2 -->
+                    <div class="bg-white rounded-3xl p-6 shadow-md border-2 border-indigo-200/80 flex flex-col justify-between hover:shadow-lg transition">
+                        <div>
+                            <div class="flex items-center justify-between mb-4">
+                                <span class="px-3 py-1 rounded-full bg-indigo-100 text-indigo-800 font-heading font-bold text-xs">LEVEL 2 • ปานกลาง</span>
+                                <span id="medal-lvl-2" class="text-2xl" title="เหรียญรางวัล">🧭</span>
+                            </div>
+                            <h3 class="font-heading font-bold text-xl text-slate-900 mb-2">หาค่า sin, cos, tan บนวงกลม</h3>
+                            <p class="text-sm text-slate-600 leading-relaxed mb-4">
+                                ฝึกหาค่าฟังก์ชันตรีโกณมิติจากมุมมาตรฐานในจตุภาคที่ 1 ถึง 4 ทั้งในรูปแบบองศาและเรเดียน
+                            </p>
+                        </div>
+                        <div class="space-y-3 pt-4 border-t border-slate-100">
+                            <div class="flex justify-between text-xs font-semibold text-slate-500">
+                                <span>คะแนนสูงสุด:</span>
+                                <span id="best-score-2" class="font-mono text-indigo-700 font-bold">ยังไม่เคยเล่น (0/5)</span>
+                            </div>
+                            <button onclick="startQuiz(2, false)" class="w-full py-3 rounded-xl bg-indigo-600 hover:bg-indigo-700 text-white font-heading font-semibold text-sm transition">
+                                เข้าเล่น Level 2
+                            </button>
+                        </div>
+                    </div>
+
+                    <!-- Level 3 -->
+                    <div class="bg-white rounded-3xl p-6 shadow-md border-2 border-pink-200/80 flex flex-col justify-between hover:shadow-lg transition">
+                        <div>
+                            <div class="flex items-center justify-between mb-4">
+                                <span class="px-3 py-1 rounded-full bg-pink-100 text-pink-800 font-heading font-bold text-xs">LEVEL 3 • ท้าทาย</span>
+                                <span id="medal-lvl-3" class="text-2xl" title="เหรียญรางวัล">🔥</span>
+                            </div>
+                            <h3 class="font-heading font-bold text-xl text-slate-900 mb-2">มุมเกินรอบ มุมลบ & ส่วนกลับ</h3>
+                            <p class="text-sm text-slate-600 leading-relaxed mb-4">
+                                ยกระดับความท้าทายด้วยมุมที่เกิน 360° (2π) มุมหมุนตามเข็ม (−θ) และฟังก์ชัน sec, cosec, cot
+                            </p>
+                        </div>
+                        <div class="space-y-3 pt-4 border-t border-slate-100">
+                            <div class="flex justify-between text-xs font-semibold text-slate-500">
+                                <span>คะแนนสูงสุด:</span>
+                                <span id="best-score-3" class="font-mono text-pink-700 font-bold">ยังไม่เคยเล่น (0/5)</span>
+                            </div>
+                            <button onclick="startQuiz(3, false)" class="w-full py-3 rounded-xl bg-pink-600 hover:bg-pink-700 text-white font-heading font-semibold text-sm transition">
+                                เข้าเล่น Level 3
+                            </button>
+                        </div>
+                    </div>
+                </div>
+            </div>
+
+            <!-- มุมมองที่ 2: หน้ากำลังทำข้อสอบ (Active Quiz View) -->
+            <div id="quiz-active-view" class="hidden max-w-3xl mx-auto bg-white rounded-3xl p-6 sm:p-8 shadow-md border border-slate-200/80 space-y-6">
+                <!-- แถบสถานะบนสุด -->
+                <div class="flex items-center justify-between gap-4">
+                    <button onclick="exitQuizToMenu()" class="text-xs sm:text-sm font-semibold text-slate-500 hover:text-slate-800 flex items-center gap-1">
+                        ← กลับหน้าเลือกด่าน
+                    </button>
+                    <span id="quiz-level-badge" class="px-3.5 py-1 rounded-full bg-indigo-100 text-indigo-800 font-heading font-bold text-xs sm:text-sm">
+                        Level 1 • ข้อที่ 1 / 5
+                    </span>
+                    <span class="font-mono text-xs sm:text-sm font-bold text-emerald-600">
+                        คะแนน: <span id="quiz-current-score">0</span>
+                    </span>
+                </div>
+
+                <!-- แถบความคืบหน้า (Progress Bar) -->
+                <div class="w-full bg-slate-100 h-2.5 rounded-full overflow-hidden">
+                    <div id="quiz-progress-bar" class="bg-gradient-to-r from-indigo-500 to-pink-500 h-full transition-all duration-300" style="width: 20%"></div>
+                </div>
+
+                <!-- คำถาม -->
+                <div class="bg-slate-50 rounded-2xl p-5 sm:p-6 border border-slate-200/80">
+                    <div class="text-xs font-semibold text-slate-400 mb-1">คำถาม:</div>
+                    <h3 id="quiz-question-text" class="font-heading font-bold text-lg sm:text-xl text-slate-900 leading-relaxed">
+                        <!-- ข้อความคำถาม -->
+                    </h3>
+                </div>
+
+                <!-- ตัวเลือก 4 ข้อ -->
+                <div id="quiz-options-container" class="grid grid-cols-1 sm:grid-cols-2 gap-3">
+                    <!-- ปุ่มตัวเลือกสร้างด้วย JS -->
+                </div>
+
+                <!-- กล่องเฉลยและคำอธิบายละเอียด -->
+                <div id="quiz-explanation-box" class="hidden rounded-2xl p-5 border space-y-2">
+                    <div id="quiz-feedback-title" class="font-heading font-bold text-base"></div>
+                    <p id="quiz-explanation-text" class="text-sm text-slate-700 leading-relaxed"></p>
+                    <div class="pt-2 flex justify-end">
+                        <button onclick="nextQuizQuestion()" id="quiz-next-btn" class="px-6 py-2.5 rounded-xl bg-indigo-600 hover:bg-indigo-700 text-white font-heading font-semibold text-sm shadow-sm transition">
+                            ข้อถัดไป →
+                        </button>
+                    </div>
+                </div>
+            </div>
+
+            <!-- มุมมองที่ 3: หน้าสรุปผลคะแนนจบด่าน (Quiz Summary View) -->
+            <div id="quiz-summary-view" class="hidden max-w-2xl mx-auto bg-white rounded-3xl p-6 sm:p-10 shadow-md border border-slate-200/80 text-center space-y-6">
+                <div id="summary-medal-icon" class="text-6xl">🥇</div>
+                <div>
+                    <span id="summary-level-label" class="px-3.5 py-1 rounded-full bg-indigo-100 text-indigo-700 font-heading font-bold text-xs">
+                        สรุปผล Level 1
+                    </span>
+                    <h3 class="font-heading font-bold text-2xl sm:text-3xl text-slate-900 mt-3">
+                        คุณทำได้ <span id="summary-score-text" class="text-indigo-600">5 / 5</span> คะแนน!
+                    </h3>
+                    <p id="summary-message-text" class="text-sm sm:text-base text-slate-600 mt-2">
+                        ยอดเยี่ยมมาก! คุณเข้าใจพื้นฐานวงกลมหนึ่งหน่วยได้อย่างแม่นยำ
+                    </p>
+                </div>
+
+                <div class="flex flex-wrap items-center justify-center gap-3 pt-2">
+                    <button onclick="exitQuizToMenu()" class="px-5 py-3 rounded-xl bg-slate-100 hover:bg-slate-200 text-slate-700 font-heading font-semibold text-sm transition">
+                        กลับหน้าเลือกด่าน
+                    </button>
+                    <button onclick="retryCurrentLevel()" class="px-5 py-3 rounded-xl bg-indigo-50 hover:bg-indigo-100 text-indigo-700 font-heading font-semibold text-sm transition">
+                        🔄 เล่นด่านนี้อีกครั้ง
+                    </button>
+                    <button id="summary-next-level-btn" onclick="goToNextLevel()" class="px-6 py-3 rounded-xl bg-gradient-to-r from-indigo-600 to-purple-600 hover:from-indigo-700 hover:to-purple-700 text-white font-heading font-bold text-sm shadow-md transition">
+                        ไปต่อ Level ถัดไป →
+                    </button>
+                </div>
+            </div>
+
+        </section>
+
+        <!-- ===================================================================== -->
+        <!-- หน้า 4: คณะผู้จัดทำ (Creators / Credits Page) -->
+        <!-- ===================================================================== -->
+        <section id="page-creators" class="main-page hidden page-fade space-y-8">
+            <div class="bg-white rounded-3xl p-6 sm:p-8 shadow-md border border-slate-200/80 text-center max-w-3xl mx-auto">
+                <span class="inline-block px-3.5 py-1 rounded-full bg-indigo-100 text-indigo-700 text-xs font-heading font-semibold mb-2">
+                    โครงงานสื่อการเรียนรู้คณิตศาสตร์ • เรื่อง วงกลมหนึ่งหน่วย
+                </span>
+                <h2 class="font-heading font-bold text-2xl sm:text-3xl text-slate-900">
+                    คณะผู้จัดทำชิ้นงาน
+                </h2>
+                <p class="text-sm sm:text-base text-slate-600 mt-2">
+                    ทีมผู้พัฒนาและออกแบบสื่อการเรียนรู้วงกลมหนึ่งหน่วยแบบโต้ตอบได้ (Interactive Unit Circle) พร้อมบทบาทหน้าที่รับผิดชอบ
+                </p>
+            </div>
+
+            <!-- การ์ดโปรไฟล์ทั้ง 4 คน เรียงตามลำดับเลขที่ -->
+            <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-6 items-stretch">
+                
+                <!-- สมาชิกคนที่ 1: ณัฐ บาลโรย เลขที่ 8 (รูปที่ 4: 98377.jpg) -->
+                <div class="bg-white rounded-3xl p-6 shadow-md border border-slate-200/80 flex flex-col items-center text-center hover:-translate-y-1 transition-transform">
+                    <div class="w-28 h-28 rounded-full overflow-hidden shadow-md mb-4 ring-4 ring-indigo-100 bg-indigo-50 shrink-0">
+                        <img src="98377.jpg" alt="ณัฐ บาลโรย" class="w-full h-full object-cover object-top" onerror="this.onerror=null; this.src='https://placehold.co/224x224/4f46e5/ffffff?text=%E0%B8%93';">
+                    </div>
+                    <span class="px-3 py-1 rounded-full bg-indigo-50 text-indigo-700 font-heading font-bold text-xs mb-2">
+                        เลขที่ 8
+                    </span>
+                    <h3 class="font-heading font-bold text-lg text-slate-900 mb-3">
+                        ณัฐ บาลโรย
+                    </h3>
+                    <div class="w-full mt-auto pt-3 border-t border-slate-100">
+                        <div class="bg-indigo-50/60 rounded-2xl p-3 text-xs sm:text-sm text-indigo-950 font-medium leading-relaxed">
+                            🎯 ผู้คิดช่วยออกแบบเพิ่มเติมในเรื่องของการทำแบบทดสอบสามระดับ
+                        </div>
+                    </div>
+                </div>
+
+                <!-- สมาชิกคนที่ 2: นรวีร์ มะดีเยาะ เลขที่ 10 (รูปที่ 3: 98378.jpg) -->
+                <div class="bg-white rounded-3xl p-6 shadow-md border border-slate-200/80 flex flex-col items-center text-center hover:-translate-y-1 transition-transform">
+                    <div class="w-28 h-28 rounded-full overflow-hidden shadow-md mb-4 ring-4 ring-emerald-100 bg-emerald-50 shrink-0">
+                        <img src="98378.jpg" alt="นรวีร์ มะดีเยาะ" class="w-full h-full object-cover object-top" onerror="this.onerror=null; this.src='https://placehold.co/224x224/10b981/ffffff?text=%E0%B8%99';">
+                    </div>
+                    <span class="px-3 py-1 rounded-full bg-emerald-50 text-emerald-700 font-heading font-bold text-xs mb-2">
+                        เลขที่ 10
+                    </span>
+                    <h3 class="font-heading font-bold text-lg text-slate-900 mb-3">
+                        นรวีร์ มะดีเยาะ
+                    </h3>
+                    <div class="w-full mt-auto pt-3 border-t border-slate-100">
+                        <div class="bg-emerald-50/60 rounded-2xl p-3 text-xs sm:text-sm text-emerald-950 font-medium leading-relaxed">
+                            💡 ผู้คิดและนำเสนอไอเดียในการทำเว็บสื่อการเรียนรู้แบบโต้ตอบได้
+                        </div>
+                    </div>
+                </div>
+
+                <!-- สมาชิกคนที่ 3: พชรพงศ์ ฟูสิริพงษ์ เลขที่ 12 (รูปที่ 2: 98374.jpg) -->
+                <div class="bg-white rounded-3xl p-6 shadow-md border border-slate-200/80 flex flex-col items-center text-center hover:-translate-y-1 transition-transform">
+                    <div class="w-28 h-28 rounded-full overflow-hidden shadow-md mb-4 ring-4 ring-purple-100 bg-purple-50 shrink-0">
+                        <img src="98374.jpg" alt="พชรพงศ์ ฟูสิริพงษ์" class="w-full h-full object-cover object-top" onerror="this.onerror=null; this.src='https://placehold.co/224x224/9333ea/ffffff?text=%E0%B8%9E';">
+                    </div>
+                    <span class="px-3 py-1 rounded-full bg-purple-50 text-purple-700 font-heading font-bold text-xs mb-2">
+                        เลขที่ 12
+                    </span>
+                    <h3 class="font-heading font-bold text-lg text-slate-900 mb-3">
+                        พชรพงศ์ ฟูสิริพงษ์
+                    </h3>
+                    <div class="w-full mt-auto pt-3 border-t border-slate-100">
+                        <div class="bg-purple-50/60 rounded-2xl p-3 text-xs sm:text-sm text-purple-950 font-medium leading-relaxed">
+                            💻 ผู้เขียนโค้ด ตรวจสอบโปรแกรม ปรับปรุงและพัฒนา
+                        </div>
+                    </div>
+                </div>
+
+                <!-- สมาชิกคนที่ 4: ธีรภัทร ก้อนอินทร์ เลขที่ 18 (รูปที่ 1: 98382.jpg) -->
+                <div class="bg-white rounded-3xl p-6 shadow-md border border-slate-200/80 flex flex-col items-center text-center hover:-translate-y-1 transition-transform">
+                    <div class="w-28 h-28 rounded-full overflow-hidden shadow-md mb-4 ring-4 ring-orange-100 bg-orange-50 shrink-0">
+                        <img src="98382.jpg" alt="ธีรภัทร ก้อนอินทร์" class="w-full h-full object-cover object-top" onerror="this.onerror=null; this.src='https://placehold.co/224x224/f97316/ffffff?text=%E0%B8%98';">
+                    </div>
+                    <span class="px-3 py-1 rounded-full bg-orange-50 text-orange-700 font-heading font-bold text-xs mb-2">
+                        เลขที่ 18
+                    </span>
+                    <h3 class="font-heading font-bold text-lg text-slate-900 mb-3">
+                        ธีรภัทร ก้อนอินทร์
+                    </h3>
+                    <div class="w-full mt-auto pt-3 border-t border-slate-100">
+                        <div class="bg-orange-50/60 rounded-2xl p-3 text-xs sm:text-sm text-orange-950 font-medium leading-relaxed">
+                            📚 ผู้หาข้อมูลความรู้นำมาเชื่อมโยงกับหลักสูตรและตัวเว็บไซต์
+                        </div>
+                    </div>
+                </div>
+
+            </div>
+        </section>
+
+    </main>
+
+    <!-- ส่วนเครดิตท้ายหน้าเว็บ (Credits Footer) -->
+    <footer class="bg-white border-t border-slate-200 mt-12">
+        <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-6">
+            <div class="flex flex-col md:flex-row items-center justify-between gap-4">
+                <div class="text-center md:text-left space-y-1">
+                    <div class="text-xs font-heading font-bold text-slate-700">
+                        จัดทำโดยคณะผู้จัดทำ:
+                    </div>
+                    <div class="text-xs text-slate-500 flex flex-wrap justify-center md:justify-start gap-x-3 gap-y-1">
+                        <span>• ณัฐ บาลโรย (เลขที่ 8)</span>
+                        <span>• นรวีร์ มะดีเยาะ (เลขที่ 10)</span>
+                        <span>• พชรพงศ์ ฟูสิริพงษ์ (เลขที่ 12)</span>
+                        <span>• ธีรภัทร ก้อนอินทร์ (เลขที่ 18)</span>
+                    </div>
+                </div>
+                <button onclick="switchMainTab('creators')" class="px-4 py-2 rounded-xl bg-indigo-50 hover:bg-indigo-100 text-indigo-700 font-heading font-semibold text-xs transition shrink-0">
+                    👥 ดูหน้าคณะผู้จัดทำ
+                </button>
+            </div>
+        </div>
+    </footer>
+
+    <!-- สคริปต์การทำงานทั้งหมด -->
+    <script>
+        // ==========================================
+        // 1. ระบบสลับหน้าหลัก 4 แท็บ (Main Navigation)
+        // ==========================================
+        function switchMainTab(tabId) {
+            document.querySelectorAll('.main-page').forEach(page => page.classList.add('hidden'));
+            document.querySelectorAll('.main-nav-btn').forEach(btn => {
+                btn.className = 'main-nav-btn px-3.5 py-2 rounded-xl text-xs sm:text-sm font-heading font-semibold transition-all text-slate-600 hover:text-slate-900 flex items-center justify-center gap-1.5';
+            });
+
+            document.getElementById(`page-${tabId}`).classList.remove('hidden');
+            document.getElementById(`nav-${tabId}`).className = 'main-nav-btn px-3.5 py-2 rounded-xl text-xs sm:text-sm font-heading font-semibold transition-all bg-white text-indigo-700 shadow-sm flex items-center justify-center gap-1.5';
+
+            // ปรับขนาด Canvas ให้พอดีเมื่อเปิดหน้านั้นๆ
+            if (tabId === 'explore') {
+                setTimeout(() => { resizeCanvas(); updateUI(); }, 20);
+            } else if (tabId === 'beginner') {
+                setTimeout(() => { drawMiniDemo(); }, 20);
+            }
+            window.scrollTo({ top: 0, behavior: 'smooth' });
+        }
+
+        // ==========================================
+        // 2. ระบบ Mini Interactive Demo (หน้า 1: ปูพื้นฐานมือใหม่)
+        // ==========================================
+        let miniDemoDeg = 30;
+        const miniDemoExplanations = {
+            0:   "ที่มุม <b>0° (0 เรเดียน)</b> จุดยังไม่หมุนขึ้นด้านบน จึงอยู่ขวาสุดที่พิกัด <b>(1, 0)</b> ทำให้ได้ค่า <b>cos 0° = 1</b> และ <b>sin 0° = 0</b>",
+            30:  "ที่มุม <b>30° (π/6 เรเดียน)</b> จุดหมุนทวนเข็มขึ้นมา 1 ส่วน ในจตุภาคที่ 1 พิกัดคือ <b>(√3/2, 1/2)</b> แปลว่า <b>cos 30° = √3/2</b> และ <b>sin 30° = 1/2</b>",
+            45:  "ที่มุม <b>45° (π/4 เรเดียน)</b> จุดอยู่กึ่งกลางจตุภาคที่ 1 พอดี ระยะแนวนอนและแนวตั้งเท่ากันคือ <b>(√2/2, √2/2)</b> ทำให้ <b>sin 45° = cos 45° = √2/2</b>",
+            60:  "ที่มุม <b>60° (π/3 เรเดียน)</b> จุดสูงขึ้นใกล้แกน Y พิกัดสลับกับมุม 30° เป็น <b>(1/2, √3/2)</b> ทำให้ <b>cos 60° = 1/2</b> และ <b>sin 60° = √3/2</b>",
+            90:  "ที่มุม <b>90° (π/2 เรเดียน)</b> จุดหมุนมาอยู่จุดสูงสุดบนแกน Y ที่พิกัด <b>(0, 1)</b> ทำให้ได้ค่า <b>cos 90° = 0</b> และ <b>sin 90° = 1</b>",
+            180: "ที่มุม <b>180° (π เรเดียน)</b> จุดหมุนครบครึ่งวงกลมมาอยู่ซ้ายสุดที่พิกัด <b>(−1, 0)</b> ทำให้ได้ค่า <b>cos 180° = −1</b> และ <b>sin 180° = 0</b>",
+            270: "ที่มุม <b>270° (3π/2 เรเดียน)</b> จุดหมุนลงมาอยู่จุดต่ำสุดบนแกน Y ที่พิกัด <b>(0, −1)</b> ทำให้ได้ค่า <b>cos 270° = 0</b> และ <b>sin 270° = −1</b>"
+        };
+
+        function setMiniDemoAngle(deg) {
+            miniDemoDeg = deg;
+            document.querySelectorAll('.mini-btn').forEach(btn => {
+                const bDeg = parseInt(btn.dataset.mdeg, 10);
+                if (bDeg === deg) {
+                    btn.className = 'mini-btn px-3.5 py-2 rounded-xl font-mono text-sm font-bold border transition bg-indigo-600 text-white border-indigo-600 shadow-sm';
+                } else {
+                    btn.className = 'mini-btn px-3.5 py-2 rounded-xl font-mono text-sm font-bold border transition bg-slate-50 text-slate-700 border-slate-200 hover:bg-indigo-50';
+                }
+            });
+            document.getElementById('mini-demo-speech').innerHTML = miniDemoExplanations[deg];
+            drawMiniDemo();
+        }
+
+        function drawMiniDemo() {
+            const mCanvas = document.getElementById('miniDemoCanvas');
+            if (!mCanvas) return;
+            const rect = mCanvas.parentElement.getBoundingClientRect();
+            const dpr = window.devicePixelRatio || 1;
+            const size = Math.max(240, rect.width - 16);
+            mCanvas.width = size * dpr;
+            mCanvas.height = size * dpr;
+            const mCtx = mCanvas.getContext('2d');
+            mCtx.setTransform(dpr, 0, 0, dpr, 0, 0);
+
+            const cx = size / 2;
+            const cy = size / 2;
+            const r = size * 0.36;
+            const rad = (miniDemoDeg * Math.PI) / 180;
+            const px = cx + r * Math.cos(rad);
+            const py = cy - r * Math.sin(rad);
+
+            mCtx.clearRect(0, 0, size, size);
+
+            // แกน X, Y
+            mCtx.strokeStyle = '#94a3b8';
+            mCtx.lineWidth = 1.5;
+            mCtx.beginPath(); mCtx.moveTo(12, cy); mCtx.lineTo(size - 12, cy); mCtx.stroke();
+            mCtx.beginPath(); mCtx.moveTo(cx, size - 12); mCtx.lineTo(cx, 12); mCtx.stroke();
+
+            // วงกลม
+            mCtx.beginPath();
+            mCtx.arc(cx, cy, r, 0, Math.PI * 2);
+            mCtx.strokeStyle = '#334155';
+            mCtx.lineWidth = 2;
+            mCtx.stroke();
+
+            // ส่วนโค้งมุม
+            if (miniDemoDeg > 0) {
+                mCtx.beginPath();
+                mCtx.moveTo(cx, cy);
+                mCtx.arc(cx, cy, 26, 0, -rad, true);
+                mCtx.closePath();
+                mCtx.fillStyle = 'rgba(99, 102, 241, 0.2)';
+                mCtx.fill();
+            }
+
+            // เส้น cos (เขียว) และ sin (ส้ม)
+            mCtx.beginPath(); mCtx.moveTo(cx, cy); mCtx.lineTo(px, cy);
+            mCtx.strokeStyle = '#10b981'; mCtx.lineWidth = 3.5; mCtx.stroke();
+
+            mCtx.beginPath(); mCtx.moveTo(px, cy); mCtx.lineTo(px, py);
+            mCtx.strokeStyle = '#f97316'; mCtx.lineWidth = 3.5; mCtx.stroke();
+
+            // เส้นรัศมี (ม่วง)
+            mCtx.beginPath(); mCtx.moveTo(cx, cy); mCtx.lineTo(px, py);
+            mCtx.strokeStyle = '#6366f1'; mCtx.lineWidth = 3; mCtx.stroke();
+
+            // จุดบนเส้นรอบวง
+            mCtx.beginPath(); mCtx.arc(px, py, 6.5, 0, Math.PI * 2);
+            mCtx.fillStyle = '#ef4444'; mCtx.fill();
+            mCtx.lineWidth = 2; mCtx.strokeStyle = '#fff'; mCtx.stroke();
+
+            // ป้ายมุม
+            mCtx.font = 'bold 12px "JetBrains Mono", monospace';
+            mCtx.fillStyle = '#4338ca';
+            mCtx.textAlign = 'center';
+            mCtx.fillText(`${miniDemoDeg}°`, cx, size - 14);
+        }
+
+        // ==========================================
+        // 3. ข้อมูลและระบบวาดวงกลมตัวเต็ม (หน้า 2: สำรวจวงกลม & สูตร)
+        // ==========================================
+        let currentAngleDeg = 30;
+        let displayMode = 'exact';
+        let isDragging = false;
+
+        const standardAngles = [0, 30, 45, 60, 90, 120, 135, 150, 180, 210, 225, 240, 270, 300, 315, 330, 360];
+
+        const exactTable = {
+            0:   { rad: ['0', ''],     sin: ['0', ''],     cos: ['1', ''],     tan: ['0', ''],     csc: ['หาค่าไม่ได้', ''], sec: ['1', ''],      cot: ['หาค่าไม่ได้', ''] },
+            30:  { rad: ['π', '6'],    sin: ['1', '2'],    cos: ['√3', '2'],   tan: ['√3', '3'],   csc: ['2', ''],           sec: ['2√3', '3'],   cot: ['√3', ''] },
+            45:  { rad: ['π', '4'],    sin: ['√2', '2'],   cos: ['√2', '2'],   tan: ['1', ''],     csc: ['√2', ''],          sec: ['√2', ''],     cot: ['1', ''] },
+            60:  { rad: ['π', '3'],    sin: ['√3', '2'],   cos: ['1', '2'],    tan: ['√3', ''],    csc: ['2√3', '3'],        sec: ['2', ''],      cot: ['√3', '3'] },
+            90:  { rad: ['π', '2'],    sin: ['1', ''],     cos: ['0', ''],     tan: ['หาค่าไม่ได้', ''], csc: ['1', ''],     sec: ['หาค่าไม่ได้', ''], cot: ['0', ''] },
+            120: { rad: ['2π', '3'],   sin: ['√3', '2'],   cos: ['-1', '2'],   tan: ['-√3', ''],   csc: ['2√3', '3'],        sec: ['-2', ''],     cot: ['-√3', '3'] },
+            135: { rad: ['3π', '4'],   sin: ['√2', '2'],   cos: ['-√2', '2'],  tan: ['-1', ''],    csc: ['√2', ''],          sec: ['-√2', ''],    cot: ['-1', ''] },
+            150: { rad: ['5π', '6'],   sin: ['1', '2'],    cos: ['-√3', '2'],  tan: ['-√3', '3'],  csc: ['2', ''],           sec: ['-2√3', '3'],  cot: ['-√3', ''] },
+            180: { rad: ['π', ''],     sin: ['0', ''],     cos: ['-1', ''],    tan: ['0', ''],     csc: ['หาค่าไม่ได้', ''], sec: ['-1', ''],     cot: ['หาค่าไม่ได้', ''] },
+            210: { rad: ['7π', '6'],   sin: ['-1', '2'],   cos: ['-√3', '2'],  tan: ['√3', '3'],   csc: ['-2', ''],          sec: ['-2√3', '3'],  cot: ['√3', ''] },
+            225: { rad: ['5π', '4'],   sin: ['-√2', '2'],  cos: ['-√2', '2'],  tan: ['1', ''],     csc: ['-√2', ''],         sec: ['-√2', ''],    cot: ['1', ''] },
+            240: { rad: ['4π', '3'],   sin: ['-√3', '2'],  cos: ['-1', '2'],   tan: ['√3', ''],    csc: ['-2√3', '3'],       sec: ['-2', ''],     cot: ['√3', '3'] },
+            270: { rad: ['3π', '2'],   sin: ['-1', ''],    cos: ['0', ''],     tan: ['หาค่าไม่ได้', ''], csc: ['-1', ''],    sec: ['หาค่าไม่ได้', ''], cot: ['0', ''] },
+            300: { rad: ['5π', '3'],   sin: ['-√3', '2'],  cos: ['1', '2'],    tan: ['-√3', ''],   csc: ['-2√3', '3'],       sec: ['2', ''],      cot: ['-√3', '3'] },
+            315: { rad: ['7π', '4'],   sin: ['-√2', '2'],  cos: ['√2', '2'],   tan: ['-1', ''],    csc: ['-√2', ''],         sec: ['√2', ''],     cot: ['-1', ''] },
+            330: { rad: ['11π', '6'],  sin: ['-1', '2'],   cos: ['√3', '2'],   tan: ['-√3', '3'],  csc: ['-2', ''],          sec: ['2√3', '3'],   cot: ['-√3', ''] },
+            360: { rad: ['2π', ''],    sin: ['0', ''],     cos: ['1', ''],     tan: ['0', ''],     csc: ['หาค่าไม่ได้', ''], sec: ['1', ''],      cot: ['หาค่าไม่ได้', ''] }
+        };
+
+        const canvas = document.getElementById('unitCircleCanvas');
+        const ctx = canvas.getContext('2d');
+        const slider = document.getElementById('angle-slider');
+        const snapToggle = document.getElementById('snap-toggle');
+
+        function formatFractionHTML(pair) {
+            if (!pair) return '';
+            const [num, den] = pair;
+            if (num === 'หาค่าไม่ได้') {
+                return `<span class="text-xs sm:text-sm text-rose-500 font-sans font-semibold">หาค่าไม่ได้</span>`;
+            }
+            if (!den) return `<span>${num.replace('-', '−')}</span>`;
+            if (num.startsWith('-')) {
+                const cleanNum = num.substring(1);
+                return `<span class="inline-flex items-center"><span>−</span><span class="math-frac"><span>${cleanNum}</span><span>${den}</span></span></span>`;
+            }
+            return `<span class="math-frac"><span>${num}</span><span>${den}</span></span>`;
+        }
+
+        function formatPlainFraction(pair) {
+            if (!pair) return '';
+            const [num, den] = pair;
+            const cleanNum = num.replace('-', '−');
+            if (!den) return cleanNum;
+            return `${cleanNum}/${den}`;
+        }
+
+        function gcd(a, b) {
+            return b === 0 ? a : gcd(b, a % b);
+        }
+
+        function getRadianFractionPair(deg) {
+            if (exactTable[deg]) return exactTable[deg].rad;
+            if (deg === 0) return ['0', ''];
+            const divisor = gcd(deg, 180);
+            const num = deg / divisor;
+            const den = 180 / divisor;
+            const numStr = num === 1 ? 'π' : `${num}π`;
+            return den === 1 ? [numStr, ''] : [numStr, `${den}`];
+        }
+
+        function initPresetButtons() {
+            const container = document.getElementById('preset-buttons');
+            container.innerHTML = '';
+            standardAngles.forEach(deg => {
+                const btn = document.createElement('button');
+                btn.textContent = `${deg}°`;
+                btn.dataset.deg = deg;
+                btn.className = 'preset-btn py-1.5 px-1 rounded-lg font-mono text-xs font-semibold border transition-all bg-slate-50 text-slate-700 border-slate-200 hover:bg-indigo-50 hover:border-indigo-300 hover:text-indigo-700';
+                btn.onclick = () => setAngle(deg);
+                container.appendChild(btn);
+            });
+        }
+
+        function resizeCanvas() {
+            const wrapper = document.getElementById('canvas-wrapper');
+            if (!wrapper) return;
+            const rect = wrapper.getBoundingClientRect();
+            if (rect.width === 0) return;
+            const dpr = window.devicePixelRatio || 1;
+            canvas.width = rect.width * dpr;
+            canvas.height = rect.height * dpr;
+            ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+            drawUnitCircle();
+        }
+
+        function drawUnitCircle() {
+            const dpr = window.devicePixelRatio || 1;
+            const width = canvas.width / dpr;
+            const height = canvas.height / dpr;
+            if (width <= 0 || height <= 0) return;
+
+            const cx = width / 2;
+            const cy = height / 2;
+            const radius = Math.min(width, height) * 0.36;
+
+            ctx.clearRect(0, 0, width, height);
+
+            const rad = (currentAngleDeg * Math.PI) / 180;
+            const cosVal = Math.cos(rad);
+            const sinVal = Math.sin(rad);
+            const px = cx + radius * cosVal;
+            const py = cy - radius * sinVal;
+
+            // 1. ไฮไลต์จตุภาค
+            ctx.save();
+            ctx.fillStyle = 'rgba(99, 102, 241, 0.04)';
+            if (currentAngleDeg > 0 && currentAngleDeg < 90) ctx.fillRect(cx, 0, width - cx, cy);
+            else if (currentAngleDeg > 90 && currentAngleDeg < 180) ctx.fillRect(0, 0, cx, cy);
+            else if (currentAngleDeg > 180 && currentAngleDeg < 270) ctx.fillRect(0, cy, cx, height - cy);
+            else if (currentAngleDeg > 270 && currentAngleDeg < 360) ctx.fillRect(cx, cy, width - cx, height - cy);
+            ctx.restore();
+
+            // 2. เส้นกริดย่อย
+            ctx.save();
+            ctx.strokeStyle = '#e2e8f0';
+            ctx.lineWidth = 1;
+            const step = radius / 2;
+            for (let x = cx % step; x < width; x += step) {
+                ctx.beginPath(); ctx.moveTo(x, 0); ctx.lineTo(x, height); ctx.stroke();
+            }
+            for (let y = cy % step; y < height; y += step) {
+                ctx.beginPath(); ctx.moveTo(0, y); ctx.lineTo(width, y); ctx.stroke();
+            }
+            ctx.restore();
+
+            // 3. ป้ายจตุภาค
+            ctx.save();
+            ctx.font = '600 13px "Prompt", sans-serif';
+            ctx.textAlign = 'center';
+            ctx.textBaseline = 'middle';
+            const qOffset = radius * 0.98;
+            ctx.fillStyle = (currentAngleDeg >= 0 && currentAngleDeg <= 90) ? 'rgba(79, 70, 229, 0.65)' : 'rgba(148, 163, 184, 0.55)';
+            ctx.fillText('Q1 (+,+)', cx + qOffset, cy - qOffset);
+            ctx.fillStyle = (currentAngleDeg > 90 && currentAngleDeg <= 180) ? 'rgba(79, 70, 229, 0.65)' : 'rgba(148, 163, 184, 0.55)';
+            ctx.fillText('Q2 (−,+)', cx - qOffset, cy - qOffset);
+            ctx.fillStyle = (currentAngleDeg > 180 && currentAngleDeg <= 270) ? 'rgba(79, 70, 229, 0.65)' : 'rgba(148, 163, 184, 0.55)';
+            ctx.fillText('Q3 (−,−)', cx - qOffset, cy + qOffset);
+            ctx.fillStyle = (currentAngleDeg > 270 && currentAngleDeg < 360) ? 'rgba(79, 70, 229, 0.65)' : 'rgba(148, 163, 184, 0.55)';
+            ctx.fillText('Q4 (+,−)', cx + qOffset, cy + qOffset);
+            ctx.restore();
+
+            // 4. แกน X, Y
+            ctx.save();
+            ctx.strokeStyle = '#64748b';
+            ctx.lineWidth = 1.8;
+            ctx.beginPath(); ctx.moveTo(16, cy); ctx.lineTo(width - 16, cy); ctx.stroke();
+            ctx.beginPath(); ctx.moveTo(cx, height - 16); ctx.lineTo(cx, 16); ctx.stroke();
+
+            ctx.font = 'bold 12px "JetBrains Mono", monospace';
+            ctx.fillStyle = '#475569';
+            ctx.fillText('X', width - 14, cy - 10);
+            ctx.fillText('Y', cx + 12, 18);
+            ctx.fillText('1', cx + radius + 8, cy + 14);
+            ctx.fillText('−1', cx - radius - 16, cy + 14);
+            ctx.fillText('1', cx - 12, cy - radius - 6);
+            ctx.fillText('−1', cx - 18, cy + radius + 12);
+            ctx.restore();
+
+            // 5. เส้นรอบวง
+            ctx.save();
+            ctx.beginPath();
+            ctx.arc(cx, cy, radius, 0, Math.PI * 2);
+            ctx.strokeStyle = '#334155';
+            ctx.lineWidth = 2.5;
+            ctx.stroke();
+            ctx.restore();
+
+            // 6. จุดและป้ายมุมมาตรฐานรอบวง
+            const labelAngles = [0, 30, 45, 60, 90, 120, 135, 150, 180, 210, 225, 240, 270, 300, 315, 330];
+            ctx.save();
+            labelAngles.forEach(deg => {
+                const aRad = (deg * Math.PI) / 180;
+                const dotX = cx + radius * Math.cos(aRad);
+                const dotY = cy - radius * Math.sin(aRad);
+                const isSelected = (currentAngleDeg % 360) === deg;
+
+                ctx.beginPath();
+                ctx.arc(dotX, dotY, isSelected ? 5 : 3.2, 0, Math.PI * 2);
+                ctx.fillStyle = isSelected ? '#4f46e5' : '#94a3b8';
+                ctx.fill();
+
+                const labelDist = radius + (width < 400 ? 18 : 23);
+                const lx = cx + labelDist * Math.cos(aRad);
+                const ly = cy - labelDist * Math.sin(aRad);
+                
+                ctx.font = isSelected ? 'bold 12px "JetBrains Mono", monospace' : '500 11px "JetBrains Mono", monospace';
+                ctx.fillStyle = isSelected ? '#4f46e5' : '#64748b';
+                ctx.textAlign = 'center';
+                ctx.textBaseline = 'middle';
+                ctx.fillText(`${deg}°`, lx, ly);
+            });
+            ctx.restore();
+
+            // 7. ส่วนโค้งมุม θ
+            if (currentAngleDeg > 0) {
+                ctx.save();
+                const arcRadius = Math.min(36, radius * 0.24);
+                ctx.beginPath();
+                ctx.moveTo(cx, cy);
+                ctx.arc(cx, cy, arcRadius, 0, -rad, true);
+                ctx.closePath();
+                ctx.fillStyle = 'rgba(99, 102, 241, 0.16)';
+                ctx.fill();
+
+                ctx.beginPath();
+                ctx.arc(cx, cy, arcRadius, 0, -rad, true);
+                ctx.strokeStyle = '#6366f1';
+                ctx.lineWidth = 2;
+                ctx.stroke();
+
+                const midRad = rad / 2;
+                const textDist = arcRadius + 14;
+                ctx.font = 'italic bold 13px "JetBrains Mono", monospace';
+                ctx.fillStyle = '#4338ca';
+                ctx.textAlign = 'center';
+                ctx.textBaseline = 'middle';
+                ctx.fillText('θ', cx + textDist * Math.cos(midRad), cy - textDist * Math.sin(midRad));
+                ctx.restore();
+            }
+
+            // 8. สามเหลี่ยมมุมฉากและเส้นโปรเจกชัน
+            ctx.save();
+            ctx.beginPath();
+            ctx.moveTo(cx, cy);
+            ctx.lineTo(px, cy);
+            ctx.lineTo(px, py);
+            ctx.closePath();
+            ctx.fillStyle = 'rgba(16, 185, 129, 0.08)';
+            ctx.fill();
+
+            // เส้น cos θ (เขียวมรกต)
+            ctx.beginPath();
+            ctx.moveTo(cx, cy);
+            ctx.lineTo(px, cy);
+            ctx.strokeStyle = '#10b981';
+            ctx.lineWidth = 4;
+            ctx.lineCap = 'round';
+            ctx.stroke();
+
+            // เส้น sin θ (ส้มปะการัง)
+            ctx.beginPath();
+            ctx.moveTo(px, cy);
+            ctx.lineTo(px, py);
+            ctx.strokeStyle = '#f97316';
+            ctx.lineWidth = 4;
+            ctx.lineCap = 'round';
+            ctx.stroke();
+
+            // เส้นประเชื่อมต่อแกน Y
+            ctx.beginPath();
+            ctx.setLineDash([4, 4]);
+            ctx.moveTo(px, py);
+            ctx.lineTo(cx, py);
+            ctx.strokeStyle = 'rgba(249, 115, 22, 0.45)';
+            ctx.lineWidth = 1.5;
+            ctx.stroke();
+            ctx.setLineDash([]);
+
+            // เส้นรัศมี r = 1 (ม่วงคราม)
+            ctx.beginPath();
+            ctx.moveTo(cx, cy);
+            ctx.lineTo(px, py);
+            ctx.strokeStyle = '#6366f1';
+            ctx.lineWidth = 3.5;
+            ctx.lineCap = 'round';
+            ctx.stroke();
+            ctx.restore();
+
+            // 9. จุดกำเนิดและจุดลากสีแดง
+            ctx.save();
+            ctx.beginPath(); ctx.arc(cx, cy, 4.5, 0, Math.PI * 2);
+            ctx.fillStyle = '#1e293b'; ctx.fill();
+
+            ctx.beginPath(); ctx.arc(px, py, isDragging ? 15 : 12, 0, Math.PI * 2);
+            ctx.fillStyle = 'rgba(239, 68, 68, 0.22)'; ctx.fill();
+
+            ctx.beginPath(); ctx.arc(px, py, 8, 0, Math.PI * 2);
+            ctx.fillStyle = '#ef4444'; ctx.fill();
+            ctx.lineWidth = 2.5; ctx.strokeStyle = '#ffffff'; ctx.stroke();
+            ctx.restore();
+        }
+
+        function updateUI() {
+            const deg = currentAngleDeg;
+            const rad = (deg * Math.PI) / 180;
+            const sinVal = Math.sin(rad);
+            const cosVal = Math.cos(rad);
+            
+            const isVertical = (deg === 90 || deg === 270);
+            const isHorizontal = (deg === 0 || deg === 180 || deg === 360);
+
+            const tanVal = isVertical ? null : (isHorizontal ? 0 : Math.tan(rad));
+            const cscVal = isHorizontal ? null : (1 / sinVal);
+            const secVal = isVertical ? null : (1 / cosVal);
+            const cotVal = isHorizontal ? null : (isVertical ? 0 : (1 / Math.tan(rad)));
+
+            slider.value = deg;
+            document.querySelectorAll('.preset-btn').forEach(btn => {
+                const bDeg = parseInt(btn.dataset.deg, 10);
+                if (bDeg === deg) {
+                    btn.className = 'preset-btn py-1.5 px-1 rounded-lg font-mono text-xs font-bold border transition-all bg-indigo-600 text-white border-indigo-600 shadow-sm scale-105';
+                } else {
+                    btn.className = 'preset-btn py-1.5 px-1 rounded-lg font-mono text-xs font-semibold border transition-all bg-slate-50 text-slate-700 border-slate-200 hover:bg-indigo-50 hover:border-indigo-300 hover:text-indigo-700';
+                }
+            });
+
+            const qBadge = document.getElementById('quadrant-badge');
+            const qText = document.getElementById('quadrant-text');
+            let qNum = 1;
+
+            if (deg === 0 || deg === 90 || deg === 180 || deg === 270 || deg === 360) {
+                qText.textContent = `มุมบนแกนพิกัด (${deg}°) • จุดตัดแกน`;
+                qBadge.className = 'inline-flex items-center gap-2 px-3.5 py-1.5 rounded-full text-xs sm:text-sm font-heading font-semibold bg-slate-100 text-slate-700 border border-slate-300';
+            } else if (deg > 0 && deg < 90) {
+                qNum = 1;
+                qText.textContent = 'จตุภาคที่ 1 (Q1) • เครื่องหมาย (+, +) • All เป็นบวก';
+                qBadge.className = 'inline-flex items-center gap-2 px-3.5 py-1.5 rounded-full text-xs sm:text-sm font-heading font-semibold bg-indigo-50 text-indigo-700 border border-indigo-200';
+            } else if (deg > 90 && deg < 180) {
+                qNum = 2;
+                qText.textContent = 'จตุภาคที่ 2 (Q2) • เครื่องหมาย (−, +) • Sin เป็นบวก';
+                qBadge.className = 'inline-flex items-center gap-2 px-3.5 py-1.5 rounded-full text-xs sm:text-sm font-heading font-semibold bg-orange-50 text-orange-700 border border-orange-200';
+            } else if (deg > 180 && deg < 270) {
+                qNum = 3;
+                qText.textContent = 'จตุภาคที่ 3 (Q3) • เครื่องหมาย (−, −) • Tan เป็นบวก';
+                qBadge.className = 'inline-flex items-center gap-2 px-3.5 py-1.5 rounded-full text-xs sm:text-sm font-heading font-semibold bg-pink-50 text-pink-700 border border-pink-200';
+            } else {
+                qNum = 4;
+                qText.textContent = 'จตุภาคที่ 4 (Q4) • เครื่องหมาย (+, −) • Cos เป็นบวก';
+                qBadge.className = 'inline-flex items-center gap-2 px-3.5 py-1.5 rounded-full text-xs sm:text-sm font-heading font-semibold bg-emerald-50 text-emerald-700 border border-emerald-200';
+            }
+
+            [1, 2, 3, 4].forEach(i => {
+                const el = document.getElementById(`astc-q${i}`);
+                if (el) {
+                    if (i === qNum && deg % 90 !== 0) {
+                        el.classList.add('ring-2', 'ring-indigo-500', 'bg-white', 'shadow-md');
+                    } else {
+                        el.classList.remove('ring-2', 'ring-indigo-500', 'bg-white', 'shadow-md');
+                    }
+                }
+            });
+
+            document.getElementById('readout-degree').textContent = `${deg}°`;
+            const radPair = getRadianFractionPair(deg);
+            if (displayMode === 'exact') {
+                document.getElementById('readout-radian').innerHTML = formatFractionHTML(radPair);
+            } else {
+                document.getElementById('readout-radian').textContent = rad.toFixed(3);
+            }
+
+            const exactData = exactTable[deg];
+            const useExact = (displayMode === 'exact' && exactData);
+
+            if (useExact) {
+                document.getElementById('val-sin').innerHTML = formatFractionHTML(exactData.sin);
+                document.getElementById('val-cos').innerHTML = formatFractionHTML(exactData.cos);
+                document.getElementById('val-tan').innerHTML = formatFractionHTML(exactData.tan);
+                document.getElementById('val-csc').innerHTML = formatFractionHTML(exactData.csc);
+                document.getElementById('val-sec').innerHTML = formatFractionHTML(exactData.sec);
+                document.getElementById('val-cot').innerHTML = formatFractionHTML(exactData.cot);
+
+                document.getElementById('canvas-coord-x').textContent = formatPlainFraction(exactData.cos);
+                document.getElementById('canvas-coord-y').textContent = formatPlainFraction(exactData.sin);
+            } else {
+                const cleanZero = (v) => Math.abs(v) < 1e-10 ? 0 : v;
+                const sStr = cleanZero(sinVal).toFixed(3);
+                const cStr = cleanZero(cosVal).toFixed(3);
+                
+                document.getElementById('val-sin').textContent = sStr;
+                document.getElementById('val-cos').textContent = cStr;
+                document.getElementById('val-tan').innerHTML = tanVal === null ? `<span class="text-xs text-rose-500 font-sans">หาค่าไม่ได้</span>` : cleanZero(tanVal).toFixed(3);
+                document.getElementById('val-csc').innerHTML = cscVal === null ? `<span class="text-xs text-rose-500 font-sans">หาค่าไม่ได้</span>` : cleanZero(cscVal).toFixed(3);
+                document.getElementById('val-sec').innerHTML = secVal === null ? `<span class="text-xs text-rose-500 font-sans">หาค่าไม่ได้</span>` : cleanZero(secVal).toFixed(3);
+                document.getElementById('val-cot').innerHTML = cotVal === null ? `<span class="text-xs text-rose-500 font-sans">หาค่าไม่ได้</span>` : cleanZero(cotVal).toFixed(3);
+
+                document.getElementById('canvas-coord-x').textContent = cStr;
+                document.getElementById('canvas-coord-y').textContent = sStr;
+            }
+
+            document.getElementById('formula-angle-ref').textContent = `${deg}°`;
+            document.getElementById('proof-deg').textContent = `${deg}°`;
+            const sFixed = Math.abs(sinVal) < 1e-10 ? 0 : sinVal;
+            const cFixed = Math.abs(cosVal) < 1e-10 ? 0 : cosVal;
+            document.getElementById('proof-sin').textContent = sFixed.toFixed(3);
+            document.getElementById('proof-cos').textContent = cFixed.toFixed(3);
+            document.getElementById('proof-sin2').textContent = (sFixed * sFixed).toFixed(3);
+            document.getElementById('proof-cos2').textContent = (cFixed * cFixed).toFixed(3);
+
+            document.getElementById('double-theta-deg').textContent = `${deg}°`;
+            document.getElementById('double-2theta-deg').textContent = `${deg * 2}°`;
+            document.getElementById('double-sin-val').textContent = Math.sin(2 * rad).toFixed(3);
+            document.getElementById('double-cos-val').textContent = Math.cos(2 * rad).toFixed(3);
+
+            document.getElementById('conv-deg').textContent = `${deg}°`;
+            document.getElementById('conv-step').textContent = `${deg}° × (π / 180°)`;
+            document.getElementById('conv-rad-exact').textContent = formatPlainFraction(radPair);
+            document.getElementById('conv-rad-dec').textContent = rad.toFixed(3);
+
+            drawUnitCircle();
+        }
+
+        function setAngle(newDeg) {
+            currentAngleDeg = Math.max(0, Math.min(360, Math.round(newDeg)));
+            updateUI();
+        }
+
+        function resetAngle() { setAngle(30); }
+
+        function setDisplayMode(mode) {
+            displayMode = mode;
+            const btnExact = document.getElementById('btn-mode-exact');
+            const btnDec = document.getElementById('btn-mode-decimal');
+            const badge = document.getElementById('mode-badge');
+
+            if (mode === 'exact') {
+                btnExact.className = 'px-3.5 py-1.5 rounded-lg text-xs sm:text-sm font-heading font-semibold transition-all bg-white text-indigo-700 shadow-sm';
+                btnDec.className = 'px-3.5 py-1.5 rounded-lg text-xs sm:text-sm font-heading font-semibold transition-all text-slate-600 hover:text-slate-900';
+                badge.textContent = 'โหมดค่าแม่นยำ';
+            } else {
+                btnDec.className = 'px-3.5 py-1.5 rounded-lg text-xs sm:text-sm font-heading font-semibold transition-all bg-white text-indigo-700 shadow-sm';
+                btnExact.className = 'px-3.5 py-1.5 rounded-lg text-xs sm:text-sm font-heading font-semibold transition-all text-slate-600 hover:text-slate-900';
+                badge.textContent = 'โหมดทศนิยม 3 ตำแหน่ง';
+            }
+            updateUI();
+        }
+
+        function switchFormulaTab(tabName) {
+            document.querySelectorAll('.formula-panel').forEach(panel => panel.classList.add('hidden'));
+            document.querySelectorAll('.formula-tab').forEach(tab => {
+                tab.className = 'formula-tab px-3.5 py-2 rounded-xl text-xs sm:text-sm font-heading font-semibold text-slate-600 hover:text-slate-900 transition';
+            });
+            document.getElementById(`content-${tabName}`).classList.remove('hidden');
+            document.getElementById(`tab-${tabName}`).className = 'formula-tab px-3.5 py-2 rounded-xl text-xs sm:text-sm font-heading font-semibold bg-white text-indigo-700 shadow-sm transition';
+        }
+
+        function handlePointerInteraction(clientX, clientY) {
+            const rect = canvas.getBoundingClientRect();
+            const cx = rect.width / 2;
+            const cy = rect.height / 2;
+            const dx = clientX - rect.left - cx;
+            const dy = cy - (clientY - rect.top);
+
+            let angleRad = Math.atan2(dy, dx);
+            let angleDeg = (angleRad * 180) / Math.PI;
+            if (angleDeg < 0) angleDeg += 360;
+
+            if (snapToggle.checked) {
+                for (let std of standardAngles) {
+                    if (Math.abs(angleDeg - std) <= 3.5) {
+                        angleDeg = std;
+                        break;
+                    }
+                }
+            }
+            setAngle(angleDeg);
+        }
+
+        slider.addEventListener('input', (e) => setAngle(parseInt(e.target.value, 10)));
+        canvas.addEventListener('mousedown', (e) => { isDragging = true; handlePointerInteraction(e.clientX, e.clientY); });
+        window.addEventListener('mousemove', (e) => { if (isDragging) handlePointerInteraction(e.clientX, e.clientY); });
+        window.addEventListener('mouseup', () => { if (isDragging) { isDragging = false; drawUnitCircle(); } });
+        canvas.addEventListener('touchstart', (e) => { if (e.touches.length > 0) { isDragging = true; handlePointerInteraction(e.touches[0].clientX, e.touches[0].clientY); } }, { passive: true });
+        canvas.addEventListener('touchmove', (e) => { if (isDragging && e.touches.length > 0) { e.preventDefault(); handlePointerInteraction(e.touches[0].clientX, e.touches[0].clientY); } }, { passive: false });
+        canvas.addEventListener('touchend', () => { if (isDragging) { isDragging = false; drawUnitCircle(); } });
+
+        // ==========================================
+        // 4. ระบบแบบทดสอบ 3 ระดับ (หน้า 3: Quiz 3 Levels)
+        // ==========================================
+        const quizDatabase = {
+            1: [
+                {
+                    q: "บนวงกลมหนึ่งหน่วย พิกัด (x, y) บนเส้นรอบวงตรงกับค่าของฟังก์ชันตรีโกณมิติใดตามลำดับ?",
+                    options: ["(cos θ, sin θ)", "(sin θ, cos θ)", "(tan θ, cot θ)", "(sec θ, cosec θ)"],
+                    answer: 0,
+                    explanation: "ค่าในแนวนอน (แกน x) คือ cos θ และค่าในแนวตั้ง (แกน y) คือ sin θ เสมอ"
+                },
+                {
+                    q: "มุม 150° ตกอยู่ในจตุภาคที่เท่าใด และมีเครื่องหมายของพิกัด (x, y) เป็นอย่างไร?",
+                    options: ["จตุภาคที่ 1 (+, +)", "จตุภาคที่ 2 (−, +)", "จตุภาคที่ 3 (−, −)", "จตุภาคที่ 4 (+, −)"],
+                    answer: 1,
+                    explanation: "มุม 150° อยู่ระหว่าง 90° ถึง 180° จึงอยู่ในจตุภาคที่ 2 ซึ่งค่า x เป็นลบ และค่า y เป็นบวก (−, +)"
+                },
+                {
+                    q: "มุม 60° เมื่อแปลงเป็นหน่วยเรเดียนจะมีค่าเท่ากับข้อใด?",
+                    options: ["π/6", "π/4", "π/3", "π/2"],
+                    answer: 2,
+                    explanation: "คิดจาก 60° × (π / 180°) = π/3 เรเดียน"
+                },
+                {
+                    q: "ในจตุภาคที่ 3 (180° ถึง 270°) ฟังก์ชันตรีโกณมิติหลักใดที่มีค่าเป็นบวก (+)?",
+                    options: ["sin θ เท่านั้น", "cos θ เท่านั้น", "tan θ เท่านั้น", "ทุกฟังก์ชันเป็นบวก"],
+                    answer: 2,
+                    explanation: "ตามกฎ All - Sin - Tan - Cos ห้องที่ 3 คือ T (Tan) เพราะค่า x และ y เป็นลบทั้งคู่ ลบหารลบจึงได้บวก"
+                },
+                {
+                    q: "จุดบนเส้นรอบวงของวงกลมหนึ่งหน่วยที่มุม 180° (π เรเดียน) มีพิกัดตรงกับข้อใด?",
+                    options: ["(1, 0)", "(0, 1)", "(−1, 0)", "(0, −1)"],
+                    answer: 2,
+                    explanation: "เมื่อหมุนทวนเข็มนาฬิกาครบครึ่งวงกลม (180°) จุดจะอยู่ซ้ายสุดบนแกน X ที่พิกัด (−1, 0)"
+                }
+            ],
+            2: [
+                {
+                    q: "ค่าของ sin 30° + cos 60° มีค่าเท่ากับเท่าใด?",
+                    options: ["1/2", "1", "√3", "√2"],
+                    answer: 1,
+                    explanation: "sin 30° = 1/2 และ cos 60° = 1/2 เมื่อนำมาบวกกันจะได้ 1/2 + 1/2 = 1"
+                },
+                {
+                    q: "ค่าของ cos(2π/3) หรือ cos 120° มีค่าตรงกับข้อใด?",
+                    options: ["1/2", "−1/2", "√3/2", "−√3/2"],
+                    answer: 1,
+                    explanation: "มุม 120° อยู่ในจตุภาคที่ 2 ค่า cos เป็นลบ และมีมุมอ้างอิงคือ 180° − 120° = 60° ดังนั้น cos 120° = −cos 60° = −1/2"
+                },
+                {
+                    q: "ค่าของ sin(5π/4) หรือ sin 225° มีค่าเท่ากับเท่าใด?",
+                    options: ["√2/2", "−√2/2", "1/2", "−1/2"],
+                    answer: 1,
+                    explanation: "มุม 225° อยู่ในจตุภาคที่ 3 ค่า sin เป็นลบ และมีมุมอ้างอิงคือ 225° − 180° = 45° จึงได้ −sin 45° = −√2/2"
+                },
+                {
+                    q: "ค่าของ tan 315° มีค่าตรงกับข้อใด?",
+                    options: ["1", "−1", "√3", "−√3"],
+                    answer: 1,
+                    explanation: "มุม 315° อยู่ในจตุภาคที่ 4 ค่า tan เป็นลบ และมีมุมอ้างอิงคือ 360° − 315° = 45° ดังนั้น tan 315° = −tan 45° = −1"
+                },
+                {
+                    q: "ข้อใดคือค่าของ sin 90° − cos 180°?",
+                    options: ["0", "1", "2", "−2"],
+                    answer: 2,
+                    explanation: "sin 90° = 1 และ cos 180° = −1 ดังนั้น 1 − (−1) = 1 + 1 = 2"
+                }
+            ],
+            3: [
+                {
+                    q: "ค่าของ sin 390° มีค่าเท่ากับข้อใด?",
+                    options: ["1/2", "−1/2", "√3/2", "−√3/2"],
+                    answer: 0,
+                    explanation: "มุม 390° = 360° + 30° (หมุนครบ 1 รอบแล้วเดินหน้าต่ออีก 30°) จึงตกที่ตำแหน่งเดียวกับ 30° ได้ sin 30° = 1/2"
+                },
+                {
+                    q: "ค่าของ cos(−60°) มีค่าตรงกับข้อใด?",
+                    options: ["1/2", "−1/2", "√3/2", "−√3/2"],
+                    answer: 0,
+                    explanation: "มุม −60° หมุนตามเข็มนาฬิกาลงมาอยู่ในจตุภาคที่ 4 (ตรงกับ 300°) ซึ่งค่า cos เป็นบวก จึงเท่ากับ cos 60° = 1/2"
+                },
+                {
+                    q: "ค่าของ sec 120° มีค่าเท่ากับเท่าใด?",
+                    options: ["2", "−2", "2√3/3", "−2√3/3"],
+                    answer: 1,
+                    explanation: "sec 120° = 1 / cos 120° เนื่องจาก cos 120° = −1/2 ส่วนกลับจึงมีค่าเท่ากับ −2"
+                },
+                {
+                    q: "ค่าของ cosec(7π/6) หรือ cosec 210° มีค่าตรงกับข้อใด?",
+                    options: ["2", "−2", "√2", "−√2"],
+                    answer: 1,
+                    explanation: "cosec 210° = 1 / sin 210° โดยมุม 210° อยู่ในจตุภาคที่ 3 ทำให้ sin 210° = −1/2 ส่วนกลับจึงเท่ากับ −2"
+                },
+                {
+                    q: "ค่าของ cot(−45°) + sin(13π/6) มีค่าเท่ากับเท่าใด?",
+                    options: ["−1/2", "1/2", "−3/2", "3/2"],
+                    answer: 0,
+                    explanation: "cot(−45°) = −1 และ 13π/6 = 2π + π/6 (30°) ทำให้ sin(13π/6) = 1/2 รวมกันได้ −1 + 1/2 = −1/2"
+                }
+            ]
+        };
+
+        let activeQuizLevel = 1;
+        let isSequentialPlay = false;
+        let currentQuestionIdx = 0;
+        let currentQuizScore = 0;
+        let bestScores = { 1: null, 2: null, 3: null };
+
+        function startQuiz(level, sequential) {
+            activeQuizLevel = level;
+            isSequentialPlay = sequential;
+            currentQuestionIdx = 0;
+            currentQuizScore = 0;
+
+            document.getElementById('quiz-menu-view').classList.add('hidden');
+            document.getElementById('quiz-summary-view').classList.add('hidden');
+            document.getElementById('quiz-active-view').classList.remove('hidden');
+
+            renderQuizQuestion();
+        }
+
+        function renderQuizQuestion() {
+            const questions = quizDatabase[activeQuizLevel];
+            const qObj = questions[currentQuestionIdx];
+
+            document.getElementById('quiz-level-badge').textContent = `Level ${activeQuizLevel} • ข้อที่ ${currentQuestionIdx + 1} / ${questions.length}`;
+            document.getElementById('quiz-current-score').textContent = currentQuizScore;
+            document.getElementById('quiz-progress-bar').style.width = `${((currentQuestionIdx + 1) / questions.length) * 100}%`;
+            document.getElementById('quiz-question-text').textContent = qObj.q;
+
+            const optContainer = document.getElementById('quiz-options-container');
+            optContainer.innerHTML = '';
+            const choiceLabels = ['ก', 'ข', 'ค', 'ง'];
+
+            qObj.options.forEach((optText, idx) => {
+                const btn = document.createElement('button');
+                btn.className = 'quiz-opt-btn p-4 rounded-2xl border-2 border-slate-200 bg-white hover:border-indigo-400 hover:bg-indigo-50/40 text-left font-mono text-sm sm:text-base font-semibold text-slate-800 transition flex items-center gap-3';
+                btn.innerHTML = `<span class="w-7 h-7 rounded-lg bg-slate-100 text-slate-600 font-heading text-xs flex items-center justify-center shrink-0">${choiceLabels[idx]}</span><span>${optText}</span>`;
+                btn.onclick = () => selectQuizAnswer(idx);
+                optContainer.appendChild(btn);
+            });
+
+            document.getElementById('quiz-explanation-box').classList.add('hidden');
+        }
+
+        function selectQuizAnswer(selectedIndex) {
+            const questions = quizDatabase[activeQuizLevel];
+            const qObj = questions[currentQuestionIdx];
+            const isCorrect = (selectedIndex === qObj.answer);
+
+            if (isCorrect) currentQuizScore++;
+            document.getElementById('quiz-current-score').textContent = currentQuizScore;
+
+            const buttons = document.querySelectorAll('.quiz-opt-btn');
+            buttons.forEach((btn, idx) => {
+                btn.disabled = true;
+                if (idx === qObj.answer) {
+                    btn.className = 'quiz-opt-btn p-4 rounded-2xl border-2 border-emerald-500 bg-emerald-50 text-left font-mono text-sm sm:text-base font-bold text-emerald-900 flex items-center gap-3';
+                } else if (idx === selectedIndex && !isCorrect) {
+                    btn.className = 'quiz-opt-btn p-4 rounded-2xl border-2 border-rose-500 bg-rose-50 text-left font-mono text-sm sm:text-base font-bold text-rose-900 flex items-center gap-3';
+                } else {
+                    btn.className = 'quiz-opt-btn p-4 rounded-2xl border-2 border-slate-100 bg-slate-50/60 text-left font-mono text-sm sm:text-base text-slate-400 flex items-center gap-3';
+                }
+            });
+
+            const expBox = document.getElementById('quiz-explanation-box');
+            const feedbackTitle = document.getElementById('quiz-feedback-title');
+            const expText = document.getElementById('quiz-explanation-text');
+            const nextBtn = document.getElementById('quiz-next-btn');
+
+            expBox.classList.remove('hidden');
+            if (isCorrect) {
+                expBox.className = 'rounded-2xl p-5 border border-emerald-200 bg-emerald-50/80 space-y-2';
+                feedbackTitle.className = 'font-heading font-bold text-base text-emerald-800';
+                feedbackTitle.textContent = '✅ ถูกต้อง! เก่งมาก';
+            } else {
+                expBox.className = 'rounded-2xl p-5 border border-rose-200 bg-rose-50/80 space-y-2';
+                feedbackTitle.className = 'font-heading font-bold text-base text-rose-800';
+                feedbackTitle.textContent = '❌ ยังไม่ถูก ลองดูคำอธิบายด้านล่างนะ';
+            }
+
+            expText.textContent = qObj.explanation;
+            nextBtn.textContent = (currentQuestionIdx + 1 < questions.length) ? 'ข้อถัดไป →' : 'ดูสรุปผลคะแนน 🏆';
+        }
+
+        function nextQuizQuestion() {
+            const questions = quizDatabase[activeQuizLevel];
+            if (currentQuestionIdx + 1 < questions.length) {
+                currentQuestionIdx++;
+                renderQuizQuestion();
+            } else {
+                showQuizSummary();
+            }
+        }
+
+        function showQuizSummary() {
+            const total = quizDatabase[activeQuizLevel].length;
+            if (bestScores[activeQuizLevel] === null || currentQuizScore > bestScores[activeQuizLevel]) {
+                bestScores[activeQuizLevel] = currentQuizScore;
+            }
+            updateQuizMenuBadges();
+
+            document.getElementById('quiz-active-view').classList.add('hidden');
+            document.getElementById('quiz-summary-view').classList.remove('hidden');
+
+            document.getElementById('summary-level-label').textContent = `สรุปผล Level ${activeQuizLevel}`;
+            document.getElementById('summary-score-text').textContent = `${currentQuizScore} / ${total}`;
+
+            const medalIcon = document.getElementById('summary-medal-icon');
+            const msgText = document.getElementById('summary-message-text');
+
+            if (currentQuizScore === total) {
+                medalIcon.textContent = '🥇';
+                msgText.textContent = 'สุดยอด! คุณตอบถูกครบทุกข้อ คว้าเหรียญทองไปครองสำเร็จ!';
+            } else if (currentQuizScore >= 3) {
+                medalIcon.textContent = '🥈';
+                msgText.textContent = 'ทำได้ดีมาก! คุณผ่านเกณฑ์ระดับเหรียญเงิน ลองทบทวนอีกนิดเพื่อพิชิตเต็ม 5 คะแนน';
+            } else {
+                medalIcon.textContent = '🥉';
+                msgText.textContent = 'สู้ต่อไป! ลองกลับไปหมุนวงกลมหนึ่งหน่วยในหน้าสำรวจเพื่อทบทวน แล้วมาลุยใหม่นะ';
+            }
+
+            const nextLvlBtn = document.getElementById('summary-next-level-btn');
+            if (activeQuizLevel < 3) {
+                nextLvlBtn.classList.remove('hidden');
+                nextLvlBtn.textContent = `ไปต่อ Level ${activeQuizLevel + 1} →`;
+            } else {
+                nextLvlBtn.classList.add('hidden');
+            }
+        }
+
+        function updateQuizMenuBadges() {
+            [1, 2, 3].forEach(lvl => {
+                const score = bestScores[lvl];
+                const scoreEl = document.getElementById(`best-score-${lvl}`);
+                const medalEl = document.getElementById(`medal-lvl-${lvl}`);
+                if (score !== null) {
+                    scoreEl.textContent = `${score} / 5 คะแนน`;
+                    if (score === 5) medalEl.textContent = '🥇';
+                    else if (score >= 3) medalEl.textContent = '🥈';
+                    else medalEl.textContent = '🥉';
+                }
+            });
+        }
+
+        function retryCurrentLevel() { startQuiz(activeQuizLevel, isSequentialPlay); }
+        function goToNextLevel() { if (activeQuizLevel < 3) startQuiz(activeQuizLevel + 1, isSequentialPlay); }
+        function exitQuizToMenu() {
+            document.getElementById('quiz-active-view').classList.add('hidden');
+            document.getElementById('quiz-summary-view').classList.add('hidden');
+            document.getElementById('quiz-menu-view').classList.remove('hidden');
+        }
+
+        // ==========================================
+        // 5. เริ่มต้นทำงานเมื่อโหลดหน้าเว็บเสร็จสมบูรณ์
+        // ==========================================
+        window.addEventListener('resize', () => {
+            if (!document.getElementById('page-explore').classList.contains('hidden')) resizeCanvas();
+            if (!document.getElementById('page-beginner').classList.contains('hidden')) drawMiniDemo();
+        });
+
+        window.onload = function() {
+            initPresetButtons();
+            setMiniDemoAngle(30);
+            resizeCanvas();
+            updateUI();
+        };
+    </script>
+</body>
+</html>
